@@ -128,28 +128,6 @@ function splitStatements(tokens: readonly Token[]): Token[][] {
   return statements;
 }
 
-function splitTopLevelByColon(tokens: readonly Token[]): Token[][] {
-  const result: Token[][] = [];
-  let current: Token[] = [];
-  for (const tok of tokens) {
-    if (tok.type === 'EOF') break;
-    if (tok.type === 'COLON') {
-      if (current.length > 0) {
-        current.push({ type: 'EOF', value: '', pos: tok.pos });
-        result.push(current);
-        current = [];
-      }
-      continue;
-    }
-    current.push(tok);
-  }
-  if (current.length > 0) {
-    current.push({ type: 'EOF', value: '', pos: 0 });
-    result.push(current);
-  }
-  return result;
-}
-
 function yieldToEventLoop(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
@@ -461,11 +439,13 @@ export class BasicInterpreter {
 
       case 'CLS':
         stream.next();
+        this.assertEnd(stream);
         this.io.cls();
         return { kind: 'next' };
 
       case 'NEW':
         stream.next();
+        this.assertEnd(stream);
         this.store.clear();
         this.variables.clear();
         this.forStack = [];
@@ -475,6 +455,7 @@ export class BasicInterpreter {
 
       case 'CLEAR':
         stream.next();
+        this.assertEnd(stream);
         this.variables.clear();
         this.forStack = [];
         this.gosubStack = [];
@@ -504,19 +485,23 @@ export class BasicInterpreter {
         if (!stream.isAtEnd()) {
           startLine = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
         }
+        this.assertEnd(stream);
         return { kind: 'run', startLine };
       }
 
       case 'END':
         stream.next();
+        this.assertEnd(stream);
         return { kind: 'end' };
 
       case 'STOP':
         stream.next();
+        this.assertEnd(stream);
         return { kind: 'stop' };
 
       case 'CONT':
         stream.next();
+        this.assertEnd(stream);
         if (ctx !== null) {
           throw new BasicError('Illegal direct');
         }
@@ -541,12 +526,14 @@ export class BasicInterpreter {
       case 'GOTO': {
         stream.next();
         const target = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+        this.assertEnd(stream);
         return { kind: 'jump', lineNumber: target };
       }
 
       case 'GOSUB': {
         stream.next();
         const target = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+        this.assertEnd(stream);
         if (!ctx) {
           throw new BasicError('Illegal direct');
         }
@@ -563,6 +550,7 @@ export class BasicInterpreter {
 
       case 'RETURN': {
         stream.next();
+        this.assertEnd(stream);
         const frame = this.gosubStack.pop();
         if (!frame) {
           throw new BasicError('RETURN without GOSUB');
@@ -593,6 +581,7 @@ export class BasicInterpreter {
         if (stream.match('COMMA') && !stream.isAtEnd()) {
           page = expectNumber(evaluateExpression(stream, this.varStore));
         }
+        this.assertEnd(stream);
         this.io.setScreenMode(mode, page);
         return { kind: 'next' };
       }
@@ -602,8 +591,9 @@ export class BasicInterpreter {
         const col = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
         stream.expect('COMMA');
         const row = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
-        if (!stream.isAtEnd()) {
-          throw new BasicError('Syntax error');
+        this.assertEnd(stream);
+        if (col < 0 || col > 39 || row < 0 || row > 14) {
+          throw new BasicError('Illegal function call');
         }
         this.io.locate?.(col, row);
         return { kind: 'next' };
@@ -968,7 +958,10 @@ export class BasicInterpreter {
       return { kind: 'jump', lineNumber: Math.trunc(Number(branch[0].value)) };
     }
 
-    const branchStatements = splitTopLevelByColon(branch);
+    const branchStatements = splitStatements([
+      ...branch,
+      { type: 'EOF', value: '', pos: 0 },
+    ]);
     for (const stmt of branchStatements) {
       const action = await this.executeStatement(stmt, ctx);
       if (action.kind !== 'next') {
@@ -1087,7 +1080,17 @@ export class BasicInterpreter {
     return { kind: 'next' };
   }
 
+  private assertEnd(stream: TokenStream): void {
+    if (!stream.isAtEnd()) {
+      throw new BasicError('Syntax error');
+    }
+  }
+
   private executeColor(stream: TokenStream): void {
+    if (stream.isAtEnd()) {
+      throw new BasicError('Syntax error');
+    }
+
     let fg: number | undefined;
     let bg: number | undefined;
 
@@ -1103,6 +1106,7 @@ export class BasicInterpreter {
         evaluateExpression(stream, this.varStore);
       }
     }
+    this.assertEnd(stream);
 
     this.io.setColorIndex(fg, bg);
   }
@@ -1127,6 +1131,7 @@ export class BasicInterpreter {
     if (stream.match('COMMA')) {
       color = expectNumber(evaluateExpression(stream, this.varStore));
     }
+    this.assertEnd(stream);
     this.lastGfxX = x;
     this.lastGfxY = y;
     this.io.pset(x, y, color);
@@ -1161,6 +1166,7 @@ export class BasicInterpreter {
         }
       }
     }
+    this.assertEnd(stream);
 
     this.lastGfxX = x2;
     this.lastGfxY = y2;
@@ -1169,14 +1175,17 @@ export class BasicInterpreter {
 
   private executeKey(stream: TokenStream): void {
     if (stream.match('IDENT', 'ON')) {
+      this.assertEnd(stream);
       this.io.setKeyBarVisible?.(true);
       return;
     }
     if (stream.match('IDENT', 'OFF')) {
+      this.assertEnd(stream);
       this.io.setKeyBarVisible?.(false);
       return;
     }
     if (stream.match('IDENT', 'LIST')) {
+      this.assertEnd(stream);
       const keys = this.io.getFunctionKeys?.() ?? [];
       for (let i = 0; i < keys.length; i++) {
         const display = keys[i].replace(/\r/g, '<CR>');
@@ -1191,9 +1200,7 @@ export class BasicInterpreter {
     }
     stream.expect('COMMA');
     const text = expectString(evaluateExpression(stream, this.varStore));
-    if (!stream.isAtEnd()) {
-      throw new BasicError('Syntax error');
-    }
+    this.assertEnd(stream);
     this.io.setFunctionKey?.(keyNum, text);
   }
 
@@ -1202,6 +1209,7 @@ export class BasicInterpreter {
     if (!stream.isAtEnd()) {
       name = expectString(evaluateExpression(stream, this.varStore)).trim() || 'DEFAULT';
     }
+    this.assertEnd(stream);
     const lines = this.store
       .getSortedLines()
       .map((l) => `${l.lineNumber} ${l.source}`);
@@ -1214,6 +1222,7 @@ export class BasicInterpreter {
     if (!stream.isAtEnd()) {
       name = expectString(evaluateExpression(stream, this.varStore)).trim() || 'DEFAULT';
     }
+    this.assertEnd(stream);
     const loaded = this.io.loadTape?.(name) ?? null;
     if (!loaded) {
       throw new BasicError('File not found');
@@ -1227,11 +1236,5 @@ export class BasicInterpreter {
       }
     }
     this.io.println(`Loaded "${name}"`);
-  }
-
-  // Exported helper used for unit testing string expression formatting
-  evalStringExpr(expr: string): string {
-    const stream = new TokenStream(tokenize(expr));
-    return expectString(evaluateExpression(stream, this.varStore));
   }
 }
