@@ -77,6 +77,7 @@ export class RetroTerminal {
       advancePrintZone: () => this.screen.advancePrintZone(),
       getCursorCol: () => this.screen.getCursorCol(),
       cls: () => this.screen.cls(),
+      locate: (col, row) => this.screen.setCursor(col, row),
       setScreenMode: (mode) => this.screen.setScreenMode(mode),
       setColorIndex: (fg, bg) => this.screen.setColorIndex(fg, bg),
       pset: (x, y, color) => this.screen.pset(x, y, color),

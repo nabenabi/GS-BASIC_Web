@@ -34,6 +34,17 @@ export class ProgramStore {
     this.lines.delete(lineNumber);
   }
 
+  deleteRange(start?: number, end?: number): number {
+    let removed = 0;
+    for (const num of this.getLineNumbers()) {
+      if (start !== undefined && num < start) continue;
+      if (end !== undefined && num > end) continue;
+      this.lines.delete(num);
+      removed++;
+    }
+    return removed;
+  }
+
   clear(): void {
     this.lines.clear();
   }

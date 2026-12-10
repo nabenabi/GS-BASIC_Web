@@ -14,6 +14,7 @@ export interface VariableStore {
   get(name: string): BasicValue;
   set(name: string, value: BasicValue): void;
   getFreeBytes?(): number;
+  peek?(address: number): number;
 }
 
 export class TokenStream {
@@ -371,6 +372,14 @@ function callBuiltinFunction(
     case 'FRE': {
       if (args.length !== 1) throw new BasicError('Syntax error');
       return vars.getFreeBytes ? vars.getFreeBytes() : 15237;
+    }
+    case 'PEEK': {
+      if (args.length !== 1) throw new BasicError('Syntax error');
+      const addr = Math.trunc(expectNumber(args[0]));
+      if (addr < 0 || addr > 65535) {
+        throw new BasicError('Illegal function call');
+      }
+      return vars.peek ? vars.peek(addr) : 0;
     }
     default:
       return null;

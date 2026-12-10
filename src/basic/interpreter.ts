@@ -29,7 +29,8 @@ export interface BasicIO {
   advancePrintZone(): void;
   getCursorCol(): number;
   cls(): void;
-  setScreenMode(mode: number): void;
+  locate?(col: number, row: number): void;
+  setScreenMode(mode: number, page?: number): void;
   setColorIndex(fg?: number, bg?: number): void;
   pset(x: number, y: number, colorIndex?: number): void;
   line(
@@ -155,6 +156,7 @@ export class BasicInterpreter {
   readonly store = new ProgramStore();
   private readonly io: BasicIO;
   private readonly variables = new Map<string, BasicValue>();
+  private readonly memory = new Uint8Array(65536);
   private readonly varStore: VariableStore;
 
   private forStack: ForFrame[] = [];
@@ -172,6 +174,7 @@ export class BasicInterpreter {
       get: (name: string) => this.getVariable(name),
       set: (name: string, value: BasicValue) => this.setVariable(name, value),
       getFreeBytes: () => this.store.getFreeBytes(),
+      peek: (address: number) => this.memory[address & 0xffff],
     };
   }
 
@@ -465,6 +468,18 @@ export class BasicInterpreter {
         this.continueState = null;
         return { kind: 'end' };
 
+      case 'CLEAR':
+        stream.next();
+        this.variables.clear();
+        this.forStack = [];
+        this.gosubStack = [];
+        return { kind: 'next' };
+
+      case 'DELETE':
+        stream.next();
+        this.executeDelete(stream);
+        return { kind: 'end' };
+
       case 'LIST':
         stream.next();
         this.executeList(stream);
@@ -561,7 +576,38 @@ export class BasicInterpreter {
       case 'SCREEN': {
         stream.next();
         const mode = expectNumber(evaluateExpression(stream, this.varStore));
-        this.io.setScreenMode(mode);
+        let page: number | undefined;
+        if (stream.match('COMMA') && !stream.isAtEnd()) {
+          page = expectNumber(evaluateExpression(stream, this.varStore));
+        }
+        this.io.setScreenMode(mode, page);
+        return { kind: 'next' };
+      }
+
+      case 'LOCATE': {
+        stream.next();
+        const col = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+        stream.expect('COMMA');
+        const row = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+        if (!stream.isAtEnd()) {
+          throw new BasicError('Syntax error');
+        }
+        this.io.locate?.(col, row);
+        return { kind: 'next' };
+      }
+
+      case 'POKE': {
+        stream.next();
+        const addr = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+        stream.expect('COMMA');
+        const value = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+        if (!stream.isAtEnd()) {
+          throw new BasicError('Syntax error');
+        }
+        if (addr < 0 || addr > 65535 || value < 0 || value > 255) {
+          throw new BasicError('Illegal function call');
+        }
+        this.memory[addr] = value;
         return { kind: 'next' };
       }
 
@@ -614,6 +660,38 @@ export class BasicInterpreter {
         this.executeAssignment(stream);
         return { kind: 'next' };
     }
+  }
+
+  private executeDelete(stream: TokenStream): void {
+    if (stream.isAtEnd()) {
+      throw new BasicError('Syntax error');
+    }
+
+    let start: number | undefined;
+    let end: number | undefined;
+
+    if (stream.match('OPERATOR', '-')) {
+      end = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+    } else {
+      start = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+      if (stream.match('OPERATOR', '-')) {
+        if (!stream.isAtEnd()) {
+          end = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+        }
+      } else {
+        end = start;
+      }
+    }
+
+    if (!stream.isAtEnd()) {
+      throw new BasicError('Syntax error');
+    }
+
+    const removed = this.store.deleteRange(start, end);
+    if (removed === 0) {
+      throw new BasicError('Illegal function call');
+    }
+    this.continueState = null;
   }
 
   private executeList(stream: TokenStream): void {
