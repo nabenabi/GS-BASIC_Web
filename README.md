@@ -29,3 +29,44 @@
 40 PRINT "HELLO GOLDSTAR! "; I
 50 NEXT I
 RUN
+```
+
+### 구현 예정 명령어 목록
+- **시스템 제어:** `RUN`, `LIST`, `NEW`, `CLS`, `STOP`, `CONT`
+- **입출력 및 제어문:** `PRINT`, `INPUT`, `LET`, `IF ... THEN`, `GOTO`, `GOSUB`, `RETURN`, `FOR ... TO ... STEP ... NEXT`
+- **그래픽 / 사운드:** `SCREEN`, `COLOR`, `PSET`, `LINE`, `BEEP`, `SOUND`
+
+---
+
+## 🛠️ 예정 기술 스택
+
+- **Frontend:** TypeScript / Vite (또는 Vanilla JS)
+- **Graphics & Audio:** HTML5 Canvas, Web Audio API
+- **Deployment:** Vercel
+
+---
+
+## 🚀 로컬 실행 방법
+
+*(프로젝트 초기 세팅 후 업데이트 예정)*
+
+```bash
+git clone https://github.com/nabenabi/GS-BASIC_Web.git
+cd GS-BASIC_Web
+npm install
+npm run dev
+```
+
+---
+
+## 📜 역사적 배경 (FC-100 & GS-BASIC)
+
+- **GS-BASIC**은 1983년 금성사가 출시한 **금성 패미콤 FC-100**(산요 PHC-25 기반)의 24KB 내장 ROM에 탑재된 BASIC 인터프리터입니다.
+- 마이크로소프트의 Sanyo PHC-25용 확장 BASIC을 기반으로 금성사(GoldStar) 브랜드에 맞게 로컬라이징되었습니다.
+
+---
+
+## 📄 라이선스
+
+이 프로젝트는 [MIT License](LICENSE)를 따릅니다.  
+*(※ 본 프로젝트는 교육 및 레트로 컴퓨팅 보존 목적의 팬 메이드 웹 구현체이며, GoldStar / LG전자 및 Microsoft와 공식적인 관련이 없습니다.)*
