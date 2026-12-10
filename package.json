@@ -1,0 +1,16 @@
+{
+  "name": "gs-basic-web",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Web-based GS-BASIC V1.0 (GoldStar Famicom FC-100) interpreter and retro computing environment",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}
