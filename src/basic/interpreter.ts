@@ -44,6 +44,11 @@ export interface BasicIO {
   sound(frequencyHz: number, durationTicks: number): Promise<void>;
   stopSound(): void;
   readLine(): Promise<string | null>;
+  setKeyBarVisible?(visible: boolean): void;
+  setFunctionKey?(keyNumber: number, text: string): void;
+  getFunctionKeys?(): readonly string[];
+  saveTape?(name: string, lines: readonly string[]): void;
+  loadTape?(name: string): readonly string[] | null;
 }
 
 interface CompiledLine {
@@ -589,6 +594,21 @@ export class BasicInterpreter {
         return { kind: 'next' };
       }
 
+      case 'KEY':
+        stream.next();
+        this.executeKey(stream);
+        return { kind: 'next' };
+
+      case 'CSAVE':
+        stream.next();
+        this.executeCsave(stream);
+        return { kind: 'next' };
+
+      case 'CLOAD':
+        stream.next();
+        this.executeCload(stream);
+        return { kind: 'next' };
+
       default:
         // Implicit LET assignment: X = 10
         this.executeAssignment(stream);
@@ -1016,6 +1036,68 @@ export class BasicInterpreter {
     this.lastGfxX = x2;
     this.lastGfxY = y2;
     this.io.line(x1, y1, x2, y2, color, boxMode);
+  }
+
+  private executeKey(stream: TokenStream): void {
+    if (stream.match('IDENT', 'ON')) {
+      this.io.setKeyBarVisible?.(true);
+      return;
+    }
+    if (stream.match('IDENT', 'OFF')) {
+      this.io.setKeyBarVisible?.(false);
+      return;
+    }
+    if (stream.match('IDENT', 'LIST')) {
+      const keys = this.io.getFunctionKeys?.() ?? [];
+      for (let i = 0; i < keys.length; i++) {
+        const display = keys[i].replace(/\r/g, '<CR>');
+        this.io.println(`F${i + 1} ${display}`);
+      }
+      return;
+    }
+
+    const keyNum = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+    if (keyNum < 1 || keyNum > 10) {
+      throw new BasicError('Illegal function call');
+    }
+    stream.expect('COMMA');
+    const text = expectString(evaluateExpression(stream, this.varStore));
+    if (!stream.isAtEnd()) {
+      throw new BasicError('Syntax error');
+    }
+    this.io.setFunctionKey?.(keyNum, text);
+  }
+
+  private executeCsave(stream: TokenStream): void {
+    let name = 'DEFAULT';
+    if (!stream.isAtEnd()) {
+      name = expectString(evaluateExpression(stream, this.varStore)).trim() || 'DEFAULT';
+    }
+    const lines = this.store
+      .getSortedLines()
+      .map((l) => `${l.lineNumber} ${l.source}`);
+    this.io.saveTape?.(name, lines);
+    this.io.println(`Saved "${name}"`);
+  }
+
+  private executeCload(stream: TokenStream): void {
+    let name = 'DEFAULT';
+    if (!stream.isAtEnd()) {
+      name = expectString(evaluateExpression(stream, this.varStore)).trim() || 'DEFAULT';
+    }
+    const loaded = this.io.loadTape?.(name) ?? null;
+    if (!loaded) {
+      throw new BasicError('File not found');
+    }
+    this.store.clear();
+    this.continueState = null;
+    for (const raw of loaded) {
+      const match = raw.match(/^(\d+)\s+(.*)$/);
+      if (match) {
+        this.store.setLine(Number.parseInt(match[1], 10), match[2]);
+      }
+    }
+    this.io.println(`Loaded "${name}"`);
   }
 
   // Exported helper used for unit testing string expression formatting
