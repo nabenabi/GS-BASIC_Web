@@ -32,9 +32,10 @@ body {
   border: 3px solid #07130c;
   border-radius: 8px;
   overflow: hidden;
+  cursor: text;
   box-shadow:
     inset 0 0 24px rgba(0, 0, 0, 0.75),
-    0 0 18px rgba(108, 255, 156, 0.08);
+    0 0 18px rgba(192, 255, 140, 0.08);
 }
 
 .crt-canvas {
@@ -58,4 +59,16 @@ body {
     rgba(0, 0, 0, 0.16) 3px,
     rgba(0, 0, 0, 0.16) 4px
   );
+}
+
+.terminal-input {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  pointer-events: none;
 }
