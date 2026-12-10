@@ -42,7 +42,8 @@ export interface BasicIO {
     boxMode?: 'B' | 'BF',
   ): void;
   beep(): Promise<void>;
-  sound(frequencyHz: number, durationTicks: number): Promise<void>;
+  soundPsg(register: number, value: number): void;
+  play(channels: readonly string[]): Promise<void>;
   stopSound(): void;
   readLine(): Promise<string | null>;
   setKeyBarVisible?(visible: boolean): void;
@@ -633,10 +634,30 @@ export class BasicInterpreter {
 
       case 'SOUND': {
         stream.next();
-        const freq = expectNumber(evaluateExpression(stream, this.varStore));
+        const reg = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
         stream.expect('COMMA');
-        const duration = expectNumber(evaluateExpression(stream, this.varStore));
-        await this.io.sound(freq, duration);
+        const val = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+        if (!stream.isAtEnd()) {
+          throw new BasicError('Syntax error');
+        }
+        if (reg < 0 || reg > 15 || val < 0 || val > 255) {
+          throw new BasicError('Illegal function call');
+        }
+        this.io.soundPsg(reg, val);
+        return { kind: 'next' };
+      }
+
+      case 'PLAY': {
+        stream.next();
+        const channels: string[] = [];
+        channels.push(expectString(evaluateExpression(stream, this.varStore)));
+        while (stream.match('COMMA')) {
+          channels.push(expectString(evaluateExpression(stream, this.varStore)));
+        }
+        if (!stream.isAtEnd() || channels.length > 3) {
+          throw new BasicError('Syntax error');
+        }
+        await this.io.play(channels);
         return { kind: 'next' };
       }
 

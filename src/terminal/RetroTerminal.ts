@@ -84,7 +84,8 @@ export class RetroTerminal {
       line: (x1, y1, x2, y2, color, boxMode) =>
         this.screen.line(x1, y1, x2, y2, color, boxMode),
       beep: () => this.audio.beep(),
-      sound: (freq, dur) => this.audio.sound(freq, dur),
+      soundPsg: (reg, val) => this.audio.soundPsg(reg, val),
+      play: (channels) => this.audio.play(channels),
       stopSound: () => this.audio.stop(),
       readLine: () => this.requestBasicInput(),
       setKeyBarVisible: (visible) => {

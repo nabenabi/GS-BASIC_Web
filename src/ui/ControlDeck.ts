@@ -42,11 +42,13 @@ const KEYWORD_SHORTCUTS: readonly KeywordShortcut[] = [
   { label: 'TO', snippet: 'TO ' },
   { label: 'STEP', snippet: 'STEP ' },
   { label: 'NEXT', snippet: 'NEXT ' },
+  { label: 'LOCATE', snippet: 'LOCATE ' },
   { label: 'SCREEN', snippet: 'SCREEN ' },
   { label: 'COLOR', snippet: 'COLOR ' },
   { label: 'PSET', snippet: 'PSET (' },
   { label: 'LINE', snippet: 'LINE (' },
   { label: 'BEEP', snippet: 'BEEP' },
+  { label: 'PLAY', snippet: 'PLAY "' },
   { label: 'SOUND', snippet: 'SOUND ' },
 ];
 
