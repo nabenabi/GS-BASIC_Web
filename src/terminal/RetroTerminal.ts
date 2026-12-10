@@ -59,6 +59,9 @@ export class RetroTerminal {
   private baseBank: 1 | 2 = 1;
   private shiftHeld = false;
 
+  private autoNextLine: number | null = null;
+  private autoStep = 10;
+
   constructor(
     screen: RetroScreen,
     audio: SoundDevice,
@@ -121,6 +124,10 @@ export class RetroTerminal {
         } catch {
           return null;
         }
+      },
+      enterAutoMode: (startLine, step) => {
+        this.autoNextLine = startLine;
+        this.autoStep = step;
       },
     };
 
@@ -287,6 +294,8 @@ export class RetroTerminal {
     }
     this.baseBank = 1;
     this.shiftHeld = false;
+    this.autoNextLine = null;
+    this.autoStep = 10;
     this.screen.setFunctionKeyBar({ visible: true });
     this.screen.setScreenMode(1);
     this.boot();
@@ -457,6 +466,10 @@ export class RetroTerminal {
     this.inputEl.value = '';
     this.historyIndex = -1;
     this.historyDraft = '';
+    if (this.autoNextLine !== null) {
+      const marker = this.interpreter.store.hasLine(this.autoNextLine) ? '*' : ' ';
+      this.screen.print(`${this.autoNextLine}${marker}`);
+    }
     this.lineSnapshot = this.screen.snapshot();
     this.screen.setCursorVisible(true);
     this.screen.resetCursorBlink();
@@ -527,7 +540,8 @@ export class RetroTerminal {
       return;
     }
 
-    // At Ready prompt: cancel current typed input cleanly
+    // At Ready or AUTO prompt: exit AUTO mode or cancel typed input cleanly
+    this.autoNextLine = null;
     this.lineSnapshot = null;
     this.inputEl.value = '';
     this.screen.println('');
@@ -547,6 +561,23 @@ export class RetroTerminal {
       this.pendingInputResolve = null;
       this.mode = 'running';
       resolve(text);
+      return;
+    }
+
+    if (this.autoNextLine !== null) {
+      const currentLineNum = this.autoNextLine;
+      if (text.trim().length > 0) {
+        this.interpreter.store.setLine(currentLineNum, text);
+      }
+      const nextNum = currentLineNum + this.autoStep;
+      if (nextNum > 65529) {
+        this.autoNextLine = null;
+        this.screen.println('Ready');
+      } else {
+        this.autoNextLine = nextNum;
+      }
+      this.beginPromptLine();
+      this.focus();
       return;
     }
 

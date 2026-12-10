@@ -51,6 +51,7 @@ export interface BasicIO {
   getFunctionKeys?(): readonly string[];
   saveTape?(name: string, lines: readonly string[]): void;
   loadTape?(name: string): readonly string[] | null;
+  enterAutoMode?(startLine: number, step: number): void;
 }
 
 interface CompiledLine {
@@ -83,6 +84,7 @@ type FlowAction =
   | { readonly kind: 'gotoIndex'; readonly lineIndex: number; readonly stmtIndex: number }
   | { readonly kind: 'end' }
   | { readonly kind: 'stop' }
+  | { readonly kind: 'auto' }
   | { readonly kind: 'run'; readonly startLine?: number };
 
 const YIELD_INTERVAL_STEPS = 200;
@@ -247,6 +249,9 @@ export class BasicInterpreter {
         if (action.kind === 'jump') {
           await this.runProgram(action.lineNumber, false);
           break;
+        }
+        if (action.kind === 'auto') {
+          return false;
         }
         if (action.kind === 'end' || action.kind === 'stop') {
           break;
@@ -481,6 +486,14 @@ export class BasicInterpreter {
         this.executeDelete(stream);
         return { kind: 'end' };
 
+      case 'AUTO':
+        stream.next();
+        if (ctx !== null) {
+          throw new BasicError('Illegal direct');
+        }
+        this.executeAuto(stream);
+        return { kind: 'auto' };
+
       case 'LIST':
         stream.next();
         this.executeList(stream);
@@ -681,6 +694,29 @@ export class BasicInterpreter {
         this.executeAssignment(stream);
         return { kind: 'next' };
     }
+  }
+
+  private executeAuto(stream: TokenStream): void {
+    let start = 10;
+    let step = 10;
+
+    if (!stream.isAtEnd()) {
+      if (stream.peek().type !== 'COMMA') {
+        start = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+      }
+      if (stream.match('COMMA') && !stream.isAtEnd()) {
+        step = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+      }
+      if (!stream.isAtEnd()) {
+        throw new BasicError('Syntax error');
+      }
+    }
+
+    if (start < 0 || start > 65529 || step <= 0 || step > 65529) {
+      throw new BasicError('Illegal function call');
+    }
+
+    this.io.enterAutoMode?.(start, step);
   }
 
   private executeDelete(stream: TokenStream): void {
