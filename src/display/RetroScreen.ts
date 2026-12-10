@@ -16,9 +16,7 @@ export interface RgbColor {
 
 export const DEFAULT_PALETTE = {
   background: { r: 10, g: 30, b: 19 } as RgbColor,
-  foreground: { r: 108, g: 255, b: 156 } as RgbColor,
-  dim: { r: 58, g: 168, b: 98 } as RgbColor,
-  accent: { r: 192, g: 255, b: 140 } as RgbColor,
+  foreground: { r: 192, g: 255, b: 140 } as RgbColor,
 } as const;
 
 export const SCREEN_COLS = 40;
