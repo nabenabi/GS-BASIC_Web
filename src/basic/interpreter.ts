@@ -6,7 +6,7 @@
  * - Control:  PRINT (?), INPUT, LET (explicit/implicit), IF...THEN...[ELSE],
  *             GOTO, GOSUB, RETURN, FOR...TO...[STEP]...NEXT
  * - Graphics: SCREEN, COLOR, PSET, LINE (with B / BF box options)
- * - Sound:    BEEP, SOUND
+ * - Sound:    PLAY, SOUND (AY-3-8910 PSG)
  */
 
 import { BasicError } from './errors.ts';
@@ -41,7 +41,6 @@ export interface BasicIO {
     colorIndex?: number,
     boxMode?: 'B' | 'BF',
   ): void;
-  beep(): Promise<void>;
   soundPsg(register: number, value: number): void;
   play(channels: readonly string[]): Promise<void>;
   stopSound(): void;
@@ -638,11 +637,6 @@ export class BasicInterpreter {
       case 'LINE':
         stream.next();
         this.executeLine(stream);
-        return { kind: 'next' };
-
-      case 'BEEP':
-        stream.next();
-        await this.io.beep();
         return { kind: 'next' };
 
       case 'SOUND': {

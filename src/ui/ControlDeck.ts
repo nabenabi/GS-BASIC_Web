@@ -47,7 +47,6 @@ const KEYWORD_SHORTCUTS: readonly KeywordShortcut[] = [
   { label: 'COLOR', snippet: 'COLOR ' },
   { label: 'PSET', snippet: 'PSET (' },
   { label: 'LINE', snippet: 'LINE (' },
-  { label: 'BEEP', snippet: 'BEEP' },
   { label: 'PLAY', snippet: 'PLAY "' },
   { label: 'SOUND', snippet: 'SOUND ' },
 ];

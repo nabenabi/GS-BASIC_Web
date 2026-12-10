@@ -86,7 +86,6 @@ export class RetroTerminal {
       pset: (x, y, color) => this.screen.pset(x, y, color),
       line: (x1, y1, x2, y2, color, boxMode) =>
         this.screen.line(x1, y1, x2, y2, color, boxMode),
-      beep: () => this.audio.beep(),
       soundPsg: (reg, val) => this.audio.soundPsg(reg, val),
       play: (channels) => this.audio.play(channels),
       stopSound: () => this.audio.stop(),

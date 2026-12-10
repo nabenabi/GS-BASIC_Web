@@ -25,13 +25,13 @@ export const BASIC_EXAMPLES: readonly BasicExample[] = [
   {
     id: 'hangul-greet',
     label: '한글 인사',
-    description: '한글 도트 폰트 + INPUT + BEEP',
+    description: '한글 도트 폰트 + INPUT + PLAY',
     lines: [
       '10 CLS',
       '20 PRINT "금성 패미콤 FC-100 (1983)"',
       '30 PRINT "========================"',
       '40 INPUT "이름을 입력하세요"; N$',
-      '50 BEEP',
+      '50 PLAY "O5L16CEG"',
       '60 PRINT',
       '70 PRINT "반갑습니다, "; N$; "님!"',
       '80 PRINT "GS-BASIC 세계에 오신걸 환영합니다."',
@@ -56,7 +56,7 @@ export const BASIC_EXAMPLES: readonly BasicExample[] = [
       '120 FOR I = 1 TO 40',
       '130 PSET (INT(RND(1) * 320), 24 + INT(RND(1) * 210)), 15',
       '140 NEXT I',
-      '150 BEEP',
+      '150 PLAY "O5L16C"',
     ],
   },
   {

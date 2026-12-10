@@ -2,20 +2,16 @@
  * Retro 8-bit AY-3-8910 compatible PSG sound engine using Web Audio API.
  *
  * Supports:
- * - BEEP: classic short square-wave alert tone
  * - SOUND reg, val: direct AY-3-8910 register control (3 tone channels + mixer + volume)
  * - PLAY "mml1"[, "mml2"[, "mml3"]]: 3-voice MML music macro playback
  */
 
 export interface SoundDevice {
-  beep(): Promise<void>;
   soundPsg(register: number, value: number): void;
   play(channels: readonly string[]): Promise<void>;
   stop(): void;
 }
 
-const DEFAULT_BEEP_FREQ = 880;
-const DEFAULT_BEEP_MS = 160;
 // AY-3-8910 PSG clock / 16 (1.7897725 MHz / 16)
 const PSG_BASE_CLOCK = 111_860.8;
 
@@ -205,37 +201,6 @@ export class RetroAudio implements SoundDevice {
       void this.ctx.resume();
     }
     return this.ctx;
-  }
-
-  async beep(): Promise<void> {
-    this.stopScheduled();
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    return new Promise<void>((resolve) => {
-      this.activeResolve = resolve;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(DEFAULT_BEEP_FREQ, ctx.currentTime);
-
-      const durSec = DEFAULT_BEEP_MS / 1000;
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.11, ctx.currentTime + 0.004);
-      gain.gain.setValueAtTime(0.11, ctx.currentTime + durSec - 0.008);
-      gain.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + durSec);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + durSec + 0.01);
-      this.scheduledNodes.push(osc);
-
-      this.activeTimer = window.setTimeout(() => {
-        this.finishScheduled();
-      }, DEFAULT_BEEP_MS);
-    });
   }
 
   /**

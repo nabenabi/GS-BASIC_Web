@@ -13,7 +13,7 @@
 
 - [x] **클래식 부팅 화면 재현:** 전원 인가 시 출력되는 `GS-BASIC V1.0 By Microsoft(c)` 부팅 메시지와 `Ready` 프롬프트 구현
 - [x] **브라우저 기반 BASIC 인터프리터:** 별도 설치 없이 웹에서 직접 BASIC 코드를 작성하고 즉시 실행
-- [x] **레트로 디스플레이 & 사운드:** HTML5 Canvas 픽셀 비트맵 화면 출력(영문+한글 도트) 및 Web Audio API 비프/사운드 구현
+- [x] **레트로 디스플레이 & 사운드:** HTML5 Canvas 픽셀 비트맵 화면 출력(영문+한글 도트) 및 Web Audio API PSG 사운드(`PLAY`, `SOUND`) 구현
 - [x] **FC-100 편의 기능 오마주:** 원키 명령어 단축 입력 지원 및 예제 코드 실행
 
 ---
@@ -32,9 +32,9 @@ RUN
 ```
 
 ### 지원 명령어 목록
-- **시스템 제어:** `RUN`, `LIST`, `NEW`, `CLS`, `STOP`, `CONT`
-- **입출력 및 제어문:** `PRINT`, `INPUT`, `LET`, `IF ... THEN`, `GOTO`, `GOSUB`, `RETURN`, `FOR ... TO ... STEP ... NEXT`
-- **그래픽 / 사운드:** `SCREEN`, `COLOR`, `PSET`, `LINE`, `BEEP`, `SOUND`
+- **시스템 제어:** `RUN`, `LIST`, `NEW`, `CLEAR`, `AUTO`, `DELETE`, `CLS`, `STOP`, `CONT`, `KEY`, `CSAVE`, `CLOAD`, `POKE`, `PEEK`
+- **입출력 및 제어문:** `PRINT`, `INPUT`, `LET`, `LOCATE`, `IF ... THEN ... ELSE`, `GOTO`, `GOSUB`, `RETURN`, `FOR ... TO ... STEP ... NEXT`, `END`, `REM`
+- **그래픽 / 사운드:** `SCREEN`, `COLOR`, `PSET`, `LINE`, `PLAY`, `SOUND`
 
 ---
 
