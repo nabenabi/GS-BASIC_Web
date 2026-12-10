@@ -16,11 +16,9 @@ if (app) {
   const canvas = document.querySelector<HTMLCanvasElement>('#retro-canvas');
   if (canvas) {
     const screen = new RetroScreen(canvas);
-    screen.println('GS-BASIC V1.0 By Microsoft', DEFAULT_PALETTE.accent);
-    screen.println('GoldStar FC-100 (금성 패미콤)', DEFAULT_PALETTE.foreground);
-    screen.println('16384 Bytes free', DEFAULT_PALETTE.dim);
-    screen.println('');
-    screen.println('Ok', DEFAULT_PALETTE.foreground);
+    screen.println('GS-BASIC V1.0 By Microsoft(c)', DEFAULT_PALETTE.accent);
+    screen.println('15237 Bytes user memory', DEFAULT_PALETTE.dim);
+    screen.println('Ready', DEFAULT_PALETTE.foreground);
     screen.startCursorBlink();
   }
 }
