@@ -3,7 +3,7 @@
 1983년 금성사(현 LG전자)의 8비트 가정용·교육용 컴퓨터 **금성 패미콤 FC-100**에 탑재되었던 **GS-BASIC V1.0 (By Microsoft)** 환경을 웹 브라우저에서 재현하는 오픈소스 인터프리터 및 레트로 컴퓨팅 프로젝트입니다.
 
 🔗 **Repository:** [https://github.com/nabenabi/GS-BASIC_Web](https://github.com/nabenabi/GS-BASIC_Web)  
-🌐 **Live Demo:** [https://gsbasic.nabenabi.com](https://gsbasic.nabenabi.com)
+🌐 **Live Demo:** [https://gs-basic.nabenabi.com](https://gs-basic.nabenabi.com)
 
 ---
 
