@@ -75,7 +75,7 @@ export class RetroTerminal {
   }
 
   /**
-   * Programmatically feeds lines (e.g., from multi-line paste or future example loader).
+   * Programmatically feeds lines (e.g., from multi-line paste or example loader).
    */
   async executeLines(lines: readonly string[]): Promise<void> {
     for (const raw of lines) {
@@ -85,6 +85,97 @@ export class RetroTerminal {
       this.redrawCurrentInput();
       await this.commitCurrentLine();
     }
+  }
+
+  /**
+   * Inserts a one-key BASIC keyword snippet at the current prompt or INPUT line.
+   */
+  insertText(snippet: string): void {
+    if (this.mode === 'running') {
+      this.focus();
+      return;
+    }
+    const start = this.inputEl.selectionStart ?? this.inputEl.value.length;
+    const end = this.inputEl.selectionEnd ?? this.inputEl.value.length;
+    const before = this.inputEl.value.slice(0, start);
+    const after = this.inputEl.value.slice(end);
+    this.inputEl.value = before + snippet + after;
+    const nextPos = start + snippet.length;
+    this.inputEl.setSelectionRange(nextPos, nextPos);
+    this.redrawCurrentInput();
+    this.focus();
+  }
+
+  /**
+   * Immediately submits a direct-mode system command (e.g. RUN, LIST, CLS, NEW, CONT).
+   */
+  async runCommand(command: string): Promise<void> {
+    if (this.mode !== 'prompt') {
+      this.focus();
+      return;
+    }
+    this.inputEl.value = command;
+    this.redrawCurrentInput();
+    await this.commitCurrentLine();
+  }
+
+  /**
+   * Loads a BASIC program into memory cleanly and optionally runs it immediately.
+   */
+  async loadProgram(lines: readonly string[], autoRun = true): Promise<void> {
+    if (this.mode !== 'prompt') {
+      this.triggerBreak();
+      // Wait briefly for running loop to unwind cleanly
+      await new Promise((resolve) => window.setTimeout(resolve, 20));
+    }
+
+    if (this.mode !== 'prompt') return;
+
+    this.interpreter.store.clear();
+    this.screen.cls();
+    for (const raw of lines) {
+      const trimmed = raw.trim();
+      if (trimmed.length === 0) continue;
+      await this.interpreter.submitLine(trimmed);
+    }
+
+    if (autoRun) {
+      this.screen.println('RUN');
+      this.mode = 'running';
+      this.screen.setCursorVisible(false);
+      await this.interpreter.submitLine('RUN');
+      if (this.screen.getCursorCol() !== 0) {
+        this.screen.println('');
+      }
+      this.screen.println('Ready');
+      this.beginPromptLine();
+    } else {
+      await this.interpreter.submitLine('LIST');
+      this.screen.println('Ready');
+      this.beginPromptLine();
+    }
+    this.focus();
+  }
+
+  /**
+   * Simulates pressing the hardware RESET button on the FC-100.
+   */
+  reset(): void {
+    if (this.mode !== 'prompt') {
+      this.triggerBreak();
+    }
+    this.audio.stop();
+    this.interpreter.store.clear();
+    this.screen.setScreenMode(1);
+    this.boot();
+  }
+
+  /**
+   * Triggers a user Break (equivalent to Ctrl+C / ESC).
+   */
+  breakExecution(): void {
+    this.triggerBreak();
+    this.focus();
   }
 
   private bindEvents(focusContainer: HTMLElement): void {
