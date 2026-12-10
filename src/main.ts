@@ -40,7 +40,7 @@ if (app) {
   if (bezel && canvas && input && deckMount) {
     const screen = new RetroScreen(canvas);
     const audio = new RetroAudio();
-    const terminal = new RetroTerminal(screen, audio, bezel, input);
+    const terminal = new RetroTerminal(screen, audio, bezel, canvas, input);
     mountControlDeck(deckMount, terminal);
     terminal.boot();
   }

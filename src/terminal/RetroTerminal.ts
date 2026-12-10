@@ -1,6 +1,7 @@
 /**
  * Interactive retro terminal controller bridging keyboard/IME input,
- * RetroScreen (Canvas), RetroAudio (Web Audio), and BasicInterpreter.
+ * RetroScreen (Canvas + bottom FC-100 reverse-video function key bar),
+ * RetroAudio (Web Audio), virtual cassette storage, and BasicInterpreter.
  *
  * Uses a hidden text input element so both ASCII and Korean IME composition
  * render live onto the pixel Canvas without any visible HTML input box.
@@ -12,10 +13,36 @@ import type { RetroScreen, ScreenSnapshot } from '../display/RetroScreen.ts';
 
 type InputMode = 'prompt' | 'basic-input' | 'running';
 
+const TAPE_STORAGE_PREFIX = 'gs-basic-tape:';
+
+/**
+ * Default GoldStar FC-100 function keys (Bank 1: F1-F5, Bank 2: Shift+F1-F5 / F6-F10).
+ * Trailing '\r' indicates immediate submission upon keypress (classic MS/GS-BASIC behavior).
+ */
+const DEFAULT_FUNCTION_KEYS: readonly string[] = [
+  // Bank 1 -> [1] [CLOAD] [SCREE] [GOTO ] [GOSUB] [LIST ]
+  'CLOAD "',
+  'SCREEN ',
+  'GOTO ',
+  'GOSUB ',
+  'LIST\r',
+  // Bank 2 -> [2] [CSAVE] [COLOR] [RUN  ] [CONT ] [CLS  ]
+  'CSAVE "',
+  'COLOR ',
+  'RUN\r',
+  'CONT\r',
+  'CLS\r',
+];
+
+function formatKeyBarLabel(value: string): string {
+  return value.replace(/[\r\n]/g, '').slice(0, 5).padEnd(5, ' ');
+}
+
 export class RetroTerminal {
   readonly screen: RetroScreen;
   readonly interpreter: BasicInterpreter;
 
+  private readonly canvas: HTMLCanvasElement;
   private readonly inputEl: HTMLInputElement;
   private readonly audio: SoundDevice;
 
@@ -28,14 +55,20 @@ export class RetroTerminal {
   private historyIndex = -1;
   private historyDraft = '';
 
+  private readonly functionKeys: string[] = [...DEFAULT_FUNCTION_KEYS];
+  private baseBank: 1 | 2 = 1;
+  private shiftHeld = false;
+
   constructor(
     screen: RetroScreen,
     audio: SoundDevice,
     focusContainer: HTMLElement,
+    canvas: HTMLCanvasElement,
     inputEl: HTMLInputElement,
   ) {
     this.screen = screen;
     this.audio = audio;
+    this.canvas = canvas;
     this.inputEl = inputEl;
 
     const io: BasicIO = {
@@ -53,11 +86,92 @@ export class RetroTerminal {
       sound: (freq, dur) => this.audio.sound(freq, dur),
       stopSound: () => this.audio.stop(),
       readLine: () => this.requestBasicInput(),
+      setKeyBarVisible: (visible) => {
+        this.screen.setFunctionKeyBar({ visible });
+      },
+      setFunctionKey: (keyNumber, text) => {
+        if (keyNumber >= 1 && keyNumber <= 10) {
+          this.functionKeys[keyNumber - 1] = text;
+          this.syncFunctionBar();
+        }
+      },
+      getFunctionKeys: () => [...this.functionKeys],
+      saveTape: (name, lines) => {
+        try {
+          window.localStorage.setItem(
+            `${TAPE_STORAGE_PREFIX}${name.toUpperCase()}`,
+            JSON.stringify(lines),
+          );
+        } catch {
+          // Ignore storage quota errors cleanly
+        }
+      },
+      loadTape: (name) => {
+        try {
+          const raw = window.localStorage.getItem(
+            `${TAPE_STORAGE_PREFIX}${name.toUpperCase()}`,
+          );
+          if (!raw) return null;
+          const parsed: unknown = JSON.parse(raw);
+          return Array.isArray(parsed)
+            ? parsed.filter((v): v is string => typeof v === 'string')
+            : null;
+        } catch {
+          return null;
+        }
+      },
     };
 
     this.interpreter = new BasicInterpreter(io);
-
+    this.syncFunctionBar();
     this.bindEvents(focusContainer);
+  }
+
+  private getActiveBank(): 1 | 2 {
+    if (!this.shiftHeld) return this.baseBank;
+    return this.baseBank === 1 ? 2 : 1;
+  }
+
+  private syncFunctionBar(): void {
+    const bank = this.getActiveBank();
+    const offset = bank === 1 ? 0 : 5;
+    const labels: [string, string, string, string, string] = [
+      formatKeyBarLabel(this.functionKeys[offset]),
+      formatKeyBarLabel(this.functionKeys[offset + 1]),
+      formatKeyBarLabel(this.functionKeys[offset + 2]),
+      formatKeyBarLabel(this.functionKeys[offset + 3]),
+      formatKeyBarLabel(this.functionKeys[offset + 4]),
+    ];
+    this.screen.setFunctionKeyBar({ bank, labels });
+  }
+
+  toggleFunctionBank(): void {
+    this.baseBank = this.baseBank === 1 ? 2 : 1;
+    this.syncFunctionBar();
+  }
+
+  async triggerFunctionKey(slotIndex: number, bankOverride?: 1 | 2): Promise<void> {
+    if (this.mode === 'running') {
+      this.focus();
+      return;
+    }
+    const bank = bankOverride ?? this.getActiveBank();
+    const keyIndex = (bank === 1 ? 0 : 5) + slotIndex;
+    const raw = this.functionKeys[keyIndex];
+    if (!raw) return;
+
+    const autoSubmit = raw.endsWith('\r') || raw.endsWith('\n');
+    const text = raw.replace(/[\r\n]+$/, '');
+
+    if (autoSubmit && this.inputEl.value.length === 0 && this.mode === 'prompt') {
+      await this.runCommand(text);
+      return;
+    }
+
+    this.insertText(text);
+    if (autoSubmit) {
+      await this.commitCurrentLine();
+    }
   }
 
   boot(): void {
@@ -65,6 +179,7 @@ export class RetroTerminal {
     this.screen.println('GS-BASIC V1.0 By Microsoft(c)');
     this.screen.println('15237 Bytes user memory');
     this.screen.println('Ready');
+    this.syncFunctionBar();
     this.screen.startCursorBlink();
     this.beginPromptLine();
     this.focus();
@@ -125,7 +240,6 @@ export class RetroTerminal {
   async loadProgram(lines: readonly string[], autoRun = true): Promise<void> {
     if (this.mode !== 'prompt') {
       this.triggerBreak();
-      // Wait briefly for running loop to unwind cleanly
       await new Promise((resolve) => window.setTimeout(resolve, 20));
     }
 
@@ -166,6 +280,12 @@ export class RetroTerminal {
     }
     this.audio.stop();
     this.interpreter.store.clear();
+    for (let i = 0; i < DEFAULT_FUNCTION_KEYS.length; i++) {
+      this.functionKeys[i] = DEFAULT_FUNCTION_KEYS[i];
+    }
+    this.baseBank = 1;
+    this.shiftHeld = false;
+    this.screen.setFunctionKeyBar({ visible: true });
     this.screen.setScreenMode(1);
     this.boot();
   }
@@ -178,12 +298,62 @@ export class RetroTerminal {
     this.focus();
   }
 
+  private getCanvasPoint(e: MouseEvent): { x: number; y: number } {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * this.screen.width;
+    const y = ((e.clientY - rect.top) / rect.height) * this.screen.height;
+    return { x, y };
+  }
+
+  private handleFunctionKeyEvent(e: KeyboardEvent): boolean {
+    const match = e.key.match(/^F(\d+)$/);
+    if (!match) return false;
+    const num = Number.parseInt(match[1], 10);
+    if (num < 1 || num > 10) return false;
+
+    e.preventDefault();
+    if (num <= 5) {
+      void this.triggerFunctionKey(num - 1);
+    } else {
+      void this.triggerFunctionKey(num - 6, 2);
+    }
+    return true;
+  }
+
   private bindEvents(focusContainer: HTMLElement): void {
     focusContainer.addEventListener('click', () => {
       this.focus();
     });
 
+    this.canvas.addEventListener('mousemove', (e) => {
+      const pt = this.getCanvasPoint(e);
+      const hit = this.screen.hitTestFunctionBar(pt.x, pt.y);
+      this.canvas.style.cursor = hit ? 'pointer' : 'text';
+    });
+
+    this.canvas.addEventListener('mousedown', (e) => {
+      const pt = this.getCanvasPoint(e);
+      const hit = this.screen.hitTestFunctionBar(pt.x, pt.y);
+      if (!hit) return;
+      e.preventDefault();
+      if (hit.kind === 'bank') {
+        this.toggleFunctionBank();
+      } else {
+        void this.triggerFunctionKey(hit.index);
+      }
+      this.focus();
+    });
+
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Shift' && !this.shiftHeld) {
+        this.shiftHeld = true;
+        this.syncFunctionBar();
+      }
+
+      if (this.handleFunctionKeyEvent(e)) {
+        return;
+      }
+
       // Allow Ctrl+C or Escape to break a running program even if input lost focus
       if (
         (e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'c')) &&
@@ -202,6 +372,20 @@ export class RetroTerminal {
         e.key.length === 1
       ) {
         this.focus();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'Shift' && this.shiftHeld) {
+        this.shiftHeld = false;
+        this.syncFunctionBar();
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (this.shiftHeld) {
+        this.shiftHeld = false;
+        this.syncFunctionBar();
       }
     });
 
