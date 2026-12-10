@@ -2,9 +2,9 @@
  * Retro pixel-framebuffer display built on HTML5 Canvas (320x240, 40x15 text grid).
  *
  * Renders embedded 8x16 ASCII and 16x16 Hangul bitmaps directly into an ImageData
- * pixel buffer with zero browser font smoothing, and exposes pixel & terminal
- * primitives for GS-BASIC text and graphics commands (CLS, PRINT, COLOR, SCREEN,
- * PSET, LINE).
+ * pixel buffer with zero browser font smoothing, reserves an authentic FC-100
+ * reverse-video function-key status bar on the bottom row (when enabled), and
+ * exposes pixel & terminal primitives for GS-BASIC commands.
  */
 
 import { CELL_HEIGHT, CELL_WIDTH, getBitmapGlyph } from '../font/bitmapFont.ts';
@@ -48,6 +48,49 @@ export const SCREEN_WIDTH = SCREEN_COLS * CELL_WIDTH; // 320
 export const SCREEN_HEIGHT = SCREEN_ROWS * CELL_HEIGHT; // 240
 export const PRINT_ZONE_WIDTH = 10;
 
+export interface FunctionKeyBarState {
+  readonly visible: boolean;
+  readonly bank: 1 | 2;
+  /** 5 labels displayed for the active bank (each truncated/padded to 5 chars) */
+  readonly labels: readonly [string, string, string, string, string];
+}
+
+export type FunctionBarHit =
+  | { readonly kind: 'bank' }
+  | { readonly kind: 'slot'; readonly index: number };
+
+interface KeyBoxRect {
+  readonly hit: FunctionBarHit;
+  readonly col: number;
+  readonly chars: number;
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+const FUNCTION_BAR_ROW = SCREEN_ROWS - 1;
+const FUNCTION_BAR_SPECS: readonly {
+  readonly hit: FunctionBarHit;
+  readonly col: number;
+  readonly chars: number;
+}[] = [
+  { hit: { kind: 'bank' }, col: 2, chars: 1 },
+  { hit: { kind: 'slot', index: 0 }, col: 5, chars: 5 },
+  { hit: { kind: 'slot', index: 1 }, col: 12, chars: 5 },
+  { hit: { kind: 'slot', index: 2 }, col: 19, chars: 5 },
+  { hit: { kind: 'slot', index: 3 }, col: 26, chars: 5 },
+  { hit: { kind: 'slot', index: 4 }, col: 33, chars: 5 },
+];
+
+const FUNCTION_BAR_BOXES: readonly KeyBoxRect[] = FUNCTION_BAR_SPECS.map((b) => ({
+  ...b,
+  x0: b.col * CELL_WIDTH - 2,
+  y0: FUNCTION_BAR_ROW * CELL_HEIGHT + 1,
+  x1: (b.col + b.chars) * CELL_WIDTH + 1,
+  y1: (FUNCTION_BAR_ROW + 1) * CELL_HEIGHT - 2,
+}));
+
 export interface ScreenSnapshot {
   readonly pixels: Uint8ClampedArray;
   readonly cursorCol: number;
@@ -75,6 +118,12 @@ export class RetroScreen {
   private bgColor: RgbColor = DEFAULT_PALETTE.background;
   private screenMode = 1;
 
+  private functionBar: FunctionKeyBarState = {
+    visible: true,
+    bank: 1,
+    labels: ['CLOAD', 'SCREE', 'GOTO ', 'GOSUB', 'LIST '],
+  };
+
   constructor(canvas: HTMLCanvasElement) {
     canvas.width = this.width;
     canvas.height = this.height;
@@ -91,6 +140,41 @@ export class RetroScreen {
     this.displayBuffer = ctx.createImageData(this.width, this.height);
 
     this.cls();
+  }
+
+  getActiveTextRows(): number {
+    return this.functionBar.visible ? this.rows - 1 : this.rows;
+  }
+
+  setFunctionKeyBar(state: Partial<FunctionKeyBarState>): void {
+    this.functionBar = {
+      ...this.functionBar,
+      ...state,
+    };
+    const maxRow = this.getActiveTextRows() - 1;
+    if (this.cursorRow > maxRow) {
+      this.cursorRow = maxRow;
+    }
+    this.render();
+  }
+
+  getFunctionKeyBar(): FunctionKeyBarState {
+    return this.functionBar;
+  }
+
+  hitTestFunctionBar(canvasX: number, canvasY: number): FunctionBarHit | null {
+    if (!this.functionBar.visible) return null;
+    for (const box of FUNCTION_BAR_BOXES) {
+      if (
+        canvasX >= box.x0 &&
+        canvasX <= box.x1 &&
+        canvasY >= box.y0 &&
+        canvasY <= box.y1
+      ) {
+        return box.hit;
+      }
+    }
+    return null;
   }
 
   getCursorCol(): number {
@@ -114,6 +198,7 @@ export class RetroScreen {
   setColors(fg: RgbColor, bg: RgbColor = this.bgColor): void {
     this.fgColor = fg;
     this.bgColor = bg;
+    this.render();
   }
 
   setColorIndex(fgIndex?: number, bgIndex?: number): void {
@@ -123,6 +208,7 @@ export class RetroScreen {
     if (bgIndex !== undefined) {
       this.bgColor = this.resolveColor(bgIndex);
     }
+    this.render();
   }
 
   setScreenMode(mode: number): void {
@@ -139,7 +225,7 @@ export class RetroScreen {
 
   setCursor(col: number, row: number): void {
     this.cursorCol = Math.max(0, Math.min(this.cols - 1, col));
-    this.cursorRow = Math.max(0, Math.min(this.rows - 1, row));
+    this.cursorRow = Math.max(0, Math.min(this.getActiveTextRows() - 1, row));
     this.render();
   }
 
@@ -315,13 +401,44 @@ export class RetroScreen {
     }
   }
 
+  private drawGlyphRaw(
+    buffer: Uint8ClampedArray,
+    originX: number,
+    originY: number,
+    char: string,
+    fg: RgbColor,
+    bg: RgbColor | null,
+  ): 1 | 2 {
+    const glyph = getBitmapGlyph(char);
+    for (let y = 0; y < glyph.height; y++) {
+      const py = originY + y;
+      if (py < 0 || py >= this.height) continue;
+      const bits = glyph.rows[y];
+      for (let x = 0; x < glyph.width; x++) {
+        const px = originX + x;
+        if (px < 0 || px >= this.width) continue;
+        const isSet = (bits & (1 << (glyph.width - 1 - x))) !== 0;
+        if (!isSet && bg === null) continue;
+        const color = isSet ? fg : bg!;
+        const offset = (py * this.width + px) * 4;
+        buffer[offset] = color.r;
+        buffer[offset + 1] = color.g;
+        buffer[offset + 2] = color.b;
+        buffer[offset + 3] = 255;
+      }
+    }
+    return glyph.columns;
+  }
+
   private scrollUpOneRow(): void {
+    const activeRows = this.getActiveTextRows();
     const rowBytes = this.width * CELL_HEIGHT * 4;
-    this.pixels.copyWithin(0, rowBytes);
+    const activeBytes = activeRows * rowBytes;
+    this.pixels.copyWithin(0, rowBytes, activeBytes);
     this.fillRectRaw(
       this.pixels,
       0,
-      this.height - CELL_HEIGHT,
+      (activeRows - 1) * CELL_HEIGHT,
       this.width,
       CELL_HEIGHT,
       this.bgColor,
@@ -330,7 +447,8 @@ export class RetroScreen {
 
   newline(): void {
     this.cursorCol = 0;
-    if (this.cursorRow + 1 >= this.rows) {
+    const activeRows = this.getActiveTextRows();
+    if (this.cursorRow + 1 >= activeRows) {
       this.scrollUpOneRow();
     } else {
       this.cursorRow++;
@@ -355,19 +473,14 @@ export class RetroScreen {
     fg: RgbColor = this.fgColor,
     bg: RgbColor = this.bgColor,
   ): 1 | 2 {
-    const glyph = getBitmapGlyph(char);
-    const originX = col * CELL_WIDTH;
-    const originY = row * CELL_HEIGHT;
-
-    for (let y = 0; y < glyph.height; y++) {
-      const bits = glyph.rows[y];
-      for (let x = 0; x < glyph.width; x++) {
-        const isSet = (bits & (1 << (glyph.width - 1 - x))) !== 0;
-        this.putPixel(originX + x, originY + y, isSet ? fg : bg);
-      }
-    }
-
-    return glyph.columns;
+    return this.drawGlyphRaw(
+      this.pixels,
+      col * CELL_WIDTH,
+      row * CELL_HEIGHT,
+      char,
+      fg,
+      bg,
+    );
   }
 
   print(text: string, fg: RgbColor = this.fgColor): void {
@@ -400,6 +513,40 @@ export class RetroScreen {
     this.print(text + '\n', fg);
   }
 
+  private renderFunctionKeyBar(buffer: Uint8ClampedArray): void {
+    if (!this.functionBar.visible) return;
+
+    const barTop = FUNCTION_BAR_ROW * CELL_HEIGHT;
+    // Clear the reserved bottom strip cleanly with background color
+    this.fillRectRaw(buffer, 0, barTop, this.width, CELL_HEIGHT, this.bgColor);
+
+    const revBg = this.fgColor;
+    const revFg = this.bgColor;
+
+    for (const box of FUNCTION_BAR_BOXES) {
+      // Draw reverse-video glowing phosphor pill box
+      this.fillRectRaw(
+        buffer,
+        box.x0,
+        box.y0,
+        box.x1 - box.x0 + 1,
+        box.y1 - box.y0 + 1,
+        revBg,
+      );
+
+      const text =
+        box.hit.kind === 'bank'
+          ? String(this.functionBar.bank)
+          : (this.functionBar.labels[box.hit.index] ?? '').slice(0, 5).padEnd(5, ' ');
+
+      let drawCol = box.col;
+      for (const ch of text) {
+        this.drawGlyphRaw(buffer, drawCol * CELL_WIDTH, barTop, ch, revFg, null);
+        drawCol++;
+      }
+    }
+  }
+
   render(): void {
     this.displayBuffer.data.set(this.pixels);
 
@@ -417,6 +564,7 @@ export class RetroScreen {
       );
     }
 
+    this.renderFunctionKeyBar(this.displayBuffer.data);
     this.ctx.putImageData(this.displayBuffer, 0, 0);
   }
 }
