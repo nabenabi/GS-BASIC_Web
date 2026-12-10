@@ -2,12 +2,18 @@ import './style.css';
 import { RetroAudio } from './audio/RetroAudio.ts';
 import { RetroScreen } from './display/RetroScreen.ts';
 import { RetroTerminal } from './terminal/RetroTerminal.ts';
+import { mountControlDeck } from './ui/ControlDeck.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 
 if (app) {
   app.innerHTML = `
-    <main class="monitor">
+    <main class="monitor" id="monitor">
+      <header class="hardware-badge">
+        <span class="badge-brand">GoldStar</span>
+        <span class="badge-model">FAMICOM FC-100</span>
+        <span class="badge-rom">GS-BASIC V1.0</span>
+      </header>
       <div class="crt-bezel" id="crt-bezel">
         <canvas id="retro-canvas" class="crt-canvas" aria-label="GS-BASIC V1.0 Display"></canvas>
         <div class="crt-scanlines" aria-hidden="true"></div>
@@ -22,17 +28,20 @@ if (app) {
           aria-label="GS-BASIC Command Input"
         />
       </div>
+      <div id="deck-mount"></div>
     </main>
   `;
 
   const bezel = document.querySelector<HTMLDivElement>('#crt-bezel');
   const canvas = document.querySelector<HTMLCanvasElement>('#retro-canvas');
   const input = document.querySelector<HTMLInputElement>('#terminal-input');
+  const deckMount = document.querySelector<HTMLDivElement>('#deck-mount');
 
-  if (bezel && canvas && input) {
+  if (bezel && canvas && input && deckMount) {
     const screen = new RetroScreen(canvas);
     const audio = new RetroAudio();
     const terminal = new RetroTerminal(screen, audio, bezel, input);
+    mountControlDeck(deckMount, terminal);
     terminal.boot();
   }
 }

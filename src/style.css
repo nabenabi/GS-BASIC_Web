@@ -1,5 +1,6 @@
 :root {
   color-scheme: dark;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 * {
@@ -17,12 +18,41 @@ body {
 }
 
 .monitor {
-  width: min(720px, 94vw);
-  padding: 20px;
-  background: linear-gradient(180deg, #2a2d30 0%, #1c1f22 100%);
-  border: 2px solid #3c4045;
+  width: min(760px, 96vw);
+  padding: 18px 20px 20px;
+  background: linear-gradient(180deg, #2d3034 0%, #1c1f22 100%);
+  border: 2px solid #3f444a;
   border-radius: 14px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hardware-badge {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  user-select: none;
+}
+
+.badge-brand {
+  color: #e45735;
+  font-weight: 700;
+}
+
+.badge-model {
+  color: #d6dce2;
+  font-weight: 600;
+}
+
+.badge-rom {
+  color: #8f98a2;
+  font-size: 0.72rem;
 }
 
 .crt-bezel {
@@ -71,4 +101,109 @@ body {
   border: 0;
   padding: 0;
   pointer-events: none;
+}
+
+.control-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background-color: #16181b;
+  border: 1px solid #30343a;
+  border-radius: 8px;
+}
+
+.deck-row {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: start;
+  gap: 8px;
+}
+
+.deck-label {
+  padding-top: 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #828b95;
+  user-select: none;
+}
+
+.key-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.keycap {
+  appearance: none;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 7px 10px;
+  color: #e6ebf0;
+  background: linear-gradient(180deg, #373b42 0%, #272b30 100%);
+  border: 1px solid #4a5058;
+  border-bottom-width: 3px;
+  border-bottom-color: #101215;
+  border-radius: 5px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 60ms ease, filter 80ms ease;
+}
+
+.keycap:hover {
+  filter: brightness(1.14);
+}
+
+.keycap:active {
+  transform: translateY(1px);
+  border-bottom-width: 1px;
+  margin-bottom: 2px;
+}
+
+.keycap--primary {
+  background: linear-gradient(180deg, #e06a2b 0%, #b84a16 100%);
+  border-color: #f0884a;
+  border-bottom-color: #6b2809;
+  color: #fff;
+}
+
+.keycap--danger {
+  background: linear-gradient(180deg, #b83a3a 0%, #862424 100%);
+  border-color: #d65c5c;
+  border-bottom-color: #4f1313;
+  color: #fff;
+}
+
+.keycap--kw {
+  font-size: 0.72rem;
+  padding: 6px 8px;
+  color: #cfd6de;
+  background: linear-gradient(180deg, #2d3137 0%, #22252a 100%);
+  border-color: #3f454d;
+  border-bottom-color: #101215;
+}
+
+.keycap--example {
+  color: #c0ff8c;
+  background: linear-gradient(180deg, #1b3123 0%, #122419 100%);
+  border-color: #2f593e;
+  border-bottom-color: #09150d;
+}
+
+@media (max-width: 560px) {
+  .monitor {
+    padding: 12px;
+  }
+
+  .deck-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+
+  .deck-label {
+    padding-top: 0;
+  }
 }
