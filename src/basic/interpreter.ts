@@ -719,21 +719,29 @@ export class BasicInterpreter {
     this.io.enterAutoMode?.(start, step);
   }
 
-  private executeDelete(stream: TokenStream): void {
-    if (stream.isAtEnd()) {
-      throw new BasicError('Syntax error');
+  private parseLineNumberLiteral(stream: TokenStream): number {
+    const tok = stream.expect('NUMBER');
+    const num = Number.parseInt(tok.value, 10);
+    if (!Number.isInteger(num) || num < 0 || num > 65529) {
+      throw new BasicError('Illegal function call');
     }
+    return num;
+  }
 
+  private parseLineRange(stream: TokenStream): {
+    start?: number;
+    end?: number;
+  } {
     let start: number | undefined;
     let end: number | undefined;
 
     if (stream.match('OPERATOR', '-')) {
-      end = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+      end = this.parseLineNumberLiteral(stream);
     } else {
-      start = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+      start = this.parseLineNumberLiteral(stream);
       if (stream.match('OPERATOR', '-')) {
         if (!stream.isAtEnd()) {
-          end = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
+          end = this.parseLineNumberLiteral(stream);
         }
       } else {
         end = start;
@@ -743,7 +751,15 @@ export class BasicInterpreter {
     if (!stream.isAtEnd()) {
       throw new BasicError('Syntax error');
     }
+    return { start, end };
+  }
 
+  private executeDelete(stream: TokenStream): void {
+    if (stream.isAtEnd()) {
+      throw new BasicError('Syntax error');
+    }
+
+    const { start, end } = this.parseLineRange(stream);
     const removed = this.store.deleteRange(start, end);
     if (removed === 0) {
       throw new BasicError('Illegal function call');
@@ -752,23 +768,7 @@ export class BasicInterpreter {
   }
 
   private executeList(stream: TokenStream): void {
-    let start: number | undefined;
-    let end: number | undefined;
-
-    if (!stream.isAtEnd()) {
-      if (stream.match('OPERATOR', '-')) {
-        end = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
-      } else {
-        start = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
-        if (stream.match('OPERATOR', '-')) {
-          if (!stream.isAtEnd()) {
-            end = Math.trunc(expectNumber(evaluateExpression(stream, this.varStore)));
-          }
-        } else {
-          end = start;
-        }
-      }
-    }
+    const { start, end } = stream.isAtEnd() ? {} : this.parseLineRange(stream);
 
     for (const line of this.store.getSortedLines(start, end)) {
       this.io.println(`${line.lineNumber} ${line.source}`);
