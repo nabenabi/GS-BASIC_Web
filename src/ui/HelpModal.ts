@@ -1,0 +1,199 @@
+/**
+ * Retro-styled GS-BASIC V1.0 command reference modal triggered by the `?` button.
+ */
+
+interface CommandDoc {
+  readonly syntax: string;
+  readonly summary: string;
+  readonly example?: string;
+}
+
+interface CommandSection {
+  readonly title: string;
+  readonly items: readonly CommandDoc[];
+}
+
+const COMMAND_SECTIONS: readonly CommandSection[] = [
+  {
+    title: '1. 프로그램 실행 및 편집',
+    items: [
+      { syntax: 'RUN [줄번호]', summary: '메모리의 프로그램을 처음(또는 지정 줄)부터 실행' },
+      { syntax: 'LIST [시작][-끝]', summary: '프로그램 소스 출력', example: 'LIST 10-50' },
+      { syntax: 'NEW', summary: '메모리의 프로그램과 변수를 모두 초기화' },
+      { syntax: 'CLEAR', summary: '프로그램은 유지하고 변수만 초기화' },
+      { syntax: 'AUTO [시작[, 간격]]', summary: '줄 번호 자동 생성 (종료: STOP / Ctrl+C / ESC)', example: 'AUTO 10, 10' },
+      { syntax: 'DELETE [시작][-끝]', summary: '지정 범위의 줄 삭제', example: 'DELETE 20-40' },
+      { syntax: 'CONT', summary: 'STOP / Break로 중단된 지점부터 이어서 실행' },
+      { syntax: 'END / STOP', summary: '프로그램 종료(END) 또는 일시 중단(STOP)' },
+      { syntax: "REM 내용  (또는 ' 내용)", summary: '실행에 영향을 주지 않는 주석' },
+    ],
+  },
+  {
+    title: '2. 입출력 및 화면 제어',
+    items: [
+      { syntax: 'PRINT 식 [; | , 식]  (또는 ?)', summary: '문자·숫자 출력 (; 붙임, , 탭 이동)', example: 'PRINT "HELLO"; 1+2' },
+      { syntax: 'INPUT ["안내";] 변수[, ...]', summary: '키보드 입력을 받아 변수에 저장', example: 'INPUT "이름"; N$' },
+      { syntax: 'CLS', summary: '화면을 지우고 커서를 왼쪽 위로 이동' },
+      { syntax: 'LOCATE X, Y', summary: '텍스트 커서를 (가로 X, 세로 Y)로 이동', example: 'LOCATE 10, 5' },
+      { syntax: 'COLOR 전경색[, 배경색]', summary: '글자/배경 색상 인덱스 지정 (0~15)', example: 'COLOR 11, 1' },
+      { syntax: 'SCREEN 모드[, 페이지]', summary: '화면 모드 전환 (1: 기본 그린, 2: 흑백/컬러 그래픽)' },
+    ],
+  },
+  {
+    title: '3. 변수 및 흐름 제어',
+    items: [
+      { syntax: '[LET] 변수 = 식', summary: '숫자 변수(A) 또는 문자열 변수(A$) 대입', example: 'A$ = "GOLDSTAR"' },
+      { syntax: 'IF 조건 THEN 명령 [ELSE 명령]', summary: '조건 분기 (THEN 뒤 줄 번호 단독 지정 가능)', example: 'IF X > 5 THEN 100' },
+      { syntax: 'GOTO 줄번호', summary: '지정한 줄 번호로 무조건 이동' },
+      { syntax: 'GOSUB 줄번호 ~ RETURN', summary: '서브루틴 호출 후 RETURN으로 복귀' },
+      { syntax: 'FOR 변수 = 시작 TO 끝 [STEP 증감] ~ NEXT', summary: '지정 범위 반복 실행', example: 'FOR I=1 TO 5: PRINT I: NEXT I' },
+    ],
+  },
+  {
+    title: '4. 그래픽 및 PSG 사운드 (AY-3-8910)',
+    items: [
+      { syntax: 'PSET (X, Y)[, 색상]', summary: '좌표 (X, Y)에 점 찍기 (320×240)', example: 'PSET (160, 120), 15' },
+      { syntax: 'LINE [(X1,Y1)]-(X2,Y2)[, 색[, B|BF]]', summary: '직선, 빈 사각형(B), 채운 사각형(BF) 그리기', example: 'LINE (20,20)-(100,80), 7, B' },
+      { syntax: 'PLAY "채널1"[, "채널2"[, "채널3"]]', summary: 'MML 3화음 연주 (CDEFGAB, #/+/-, O1~8, L1~64, T32~255, R, <, >, .)', example: 'PLAY "T120O4L4CDEFGAB>C"' },
+      { syntax: 'SOUND 레지스터, 값', summary: 'AY-3-8910 레지스터(0~15) 직접 제어', example: 'SOUND 0,254: SOUND 7,62: SOUND 8,12' },
+    ],
+  },
+  {
+    title: '5. 카세트·메모리·펑션키',
+    items: [
+      { syntax: 'CSAVE ["이름"] / CLOAD ["이름"]', summary: '브라우저 가상 카세트(localStorage)에 프로그램 저장/불러오기', example: 'CSAVE "GAME1"' },
+      { syntax: 'POKE 주소, 값 / PEEK(주소)', summary: '64KB 가상 메모리(0~65535)에 1바이트 쓰기/읽기', example: 'POKE 49152, 65' },
+      { syntax: 'KEY ON | OFF | LIST | 번호, "문자열"', summary: 'CRT 하단 반전 펑션키 바 표시/숨김 및 F1~F10 재정의', example: 'KEY 1, "PRINT "' },
+    ],
+  },
+  {
+    title: '6. 내장 함수 및 단축키',
+    items: [
+      { syntax: '수학 함수', summary: 'INT, FIX, ABS, SGN, SQR, SIN, COS, TAN, ATN, EXP, LOG, RND' },
+      { syntax: '문자열 / 서식 / 메모리', summary: 'LEN, LEFT$, RIGHT$, MID$, CHR$, ASC, STR$, VAL, SPC, STRING$, TAB, FRE, PEEK' },
+      { syntax: '키보드 단축키', summary: 'F1~F5(하단 펑션키), Shift(뱅크 1↔2 전환), ↑/↓(입력 히스토리), Ctrl+C / ESC(실행 중단)' },
+    ],
+  },
+];
+
+export interface HelpModalController {
+  open(): void;
+  close(): void;
+  toggle(): void;
+  isOpen(): boolean;
+}
+
+export function createHelpModal(
+  mountParent: HTMLElement,
+  onClose?: () => void,
+): HelpModalController {
+  const backdrop = document.createElement('div');
+  backdrop.className = 'help-backdrop';
+  backdrop.hidden = true;
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.setAttribute('aria-labelledby', 'help-modal-title');
+
+  const dialog = document.createElement('div');
+  dialog.className = 'help-dialog';
+
+  const header = document.createElement('div');
+  header.className = 'help-header';
+
+  const title = document.createElement('h2');
+  title.id = 'help-modal-title';
+  title.className = 'help-title';
+  title.textContent = 'GS-BASIC V1.0 명령어 사용 방법';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.type = 'button';
+  closeBtn.className = 'help-close';
+  closeBtn.textContent = '×';
+  closeBtn.setAttribute('aria-label', '도움말 닫기');
+
+  header.append(title, closeBtn);
+
+  const body = document.createElement('div');
+  body.className = 'help-body';
+
+  for (const section of COMMAND_SECTIONS) {
+    const secEl = document.createElement('section');
+    secEl.className = 'help-section';
+
+    const secTitle = document.createElement('h3');
+    secTitle.className = 'help-section-title';
+    secTitle.textContent = section.title;
+    secEl.appendChild(secTitle);
+
+    const list = document.createElement('dl');
+    list.className = 'help-list';
+
+    for (const item of section.items) {
+      const dt = document.createElement('dt');
+      dt.className = 'help-syntax';
+      dt.textContent = item.syntax;
+
+      const dd = document.createElement('dd');
+      dd.className = 'help-desc';
+      dd.textContent = item.summary;
+
+      if (item.example) {
+        const code = document.createElement('code');
+        code.className = 'help-example';
+        code.textContent = item.example;
+        dd.appendChild(document.createTextNode(' '));
+        dd.appendChild(code);
+      }
+
+      list.append(dt, dd);
+    }
+
+    secEl.appendChild(list);
+    body.appendChild(secEl);
+  }
+
+  dialog.append(header, body);
+  backdrop.appendChild(dialog);
+  mountParent.appendChild(backdrop);
+
+  const close = (): void => {
+    if (backdrop.hidden) return;
+    backdrop.hidden = true;
+    onClose?.();
+  };
+
+  const open = (): void => {
+    backdrop.hidden = false;
+    closeBtn.focus();
+  };
+
+  closeBtn.addEventListener('click', close);
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) {
+      close();
+    }
+  });
+
+  // Intercept Escape in capture phase while modal is open so BASIC Break isn't triggered
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!backdrop.hidden && e.key === 'Escape') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        close();
+      }
+    },
+    true,
+  );
+
+  return {
+    open,
+    close,
+    toggle: () => {
+      if (backdrop.hidden) open();
+      else close();
+    },
+    isOpen: () => !backdrop.hidden,
+  };
+}
