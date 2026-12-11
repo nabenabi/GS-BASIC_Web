@@ -1,5 +1,6 @@
 /**
- * Unified bitmap font facade combining embedded 8x16 ASCII
+ * Unified bitmap font facade combining embedded 8x16 ASCII,
+ * 8x16 JIS X 0201 half-width Katakana, 16x16 full-width Hiragana/Katakana,
  * and 16x16 Johab Hangul pixel glyphs.
  */
 
@@ -14,6 +15,16 @@ import {
   HANGUL_HEIGHT,
   HANGUL_WIDTH,
 } from './hangul16x16.ts';
+import {
+  FULL_KANA_HEIGHT,
+  FULL_KANA_WIDTH,
+  getFullKanaGlyph,
+} from './kana16x16.ts';
+import {
+  getHalfKanaGlyph,
+  HALF_KANA_HEIGHT,
+  HALF_KANA_WIDTH,
+} from './kana8x16.ts';
 
 export const CELL_WIDTH = ASCII_WIDTH;
 export const CELL_HEIGHT = ASCII_HEIGHT;
@@ -21,7 +32,7 @@ export const CELL_HEIGHT = ASCII_HEIGHT;
 export interface BitmapGlyph {
   readonly width: number;
   readonly height: number;
-  /** Number of 8px character columns occupied (1 for ASCII, 2 for Hangul) */
+  /** Number of 8px character columns occupied (1 for ASCII/half-kana, 2 for Hangul/full-kana) */
   readonly columns: 1 | 2;
   /** Bitmask per row; MSB is leftmost pixel (bit 7 for width=8, bit 15 for width=16) */
   readonly rows: Uint8Array | Uint16Array;
@@ -37,6 +48,26 @@ export function getBitmapGlyph(char: string): BitmapGlyph {
       height: ASCII_HEIGHT,
       columns: 1,
       rows: ascii,
+    };
+  }
+
+  const halfKana = getHalfKanaGlyph(code);
+  if (halfKana) {
+    return {
+      width: HALF_KANA_WIDTH,
+      height: HALF_KANA_HEIGHT,
+      columns: 1,
+      rows: halfKana,
+    };
+  }
+
+  const fullKana = getFullKanaGlyph(code);
+  if (fullKana) {
+    return {
+      width: FULL_KANA_WIDTH,
+      height: FULL_KANA_HEIGHT,
+      columns: 2,
+      rows: fullKana,
     };
   }
 

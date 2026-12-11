@@ -10,6 +10,7 @@
 import type { SoundDevice } from '../audio/RetroAudio.ts';
 import { BasicInterpreter, type BasicIO } from '../basic/interpreter.ts';
 import type { RetroScreen, ScreenSnapshot } from '../display/RetroScreen.ts';
+import { localeStore } from '../i18n/locale.ts';
 
 type InputMode = 'prompt' | 'basic-input' | 'running';
 
@@ -183,10 +184,11 @@ export class RetroTerminal {
   }
 
   boot(): void {
+    const profile = localeStore.getProfile();
     this.screen.cls();
-    this.screen.println('GS-BASIC V1.0 By Microsoft(c)');
-    this.screen.println('15237 Bytes user memory');
-    this.screen.println('Ready');
+    for (const line of profile.bootLines) {
+      this.screen.println(line);
+    }
     this.syncFunctionBar();
     this.screen.startCursorBlink();
     this.beginPromptLine();
