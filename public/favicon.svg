@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <!-- Monitor outer silhouette -->
+  <rect x="2" y="1" width="11" height="9" fill="#181b1f" />
+  <rect x="1" y="2" width="13" height="7" fill="#181b1f" />
+  <!-- Monitor charcoal casing -->
+  <rect x="2" y="2" width="11" height="7" fill="#3b4149" />
+  <rect x="2" y="2" width="11" height="1" fill="#545c66" />
+  <!-- CRT dark phosphor screen -->
+  <rect x="3" y="3" width="9" height="5" fill="#0a1e13" />
+  <!-- Happy glowing pixel CRT face: ^ _ ^ -->
+  <rect x="4" y="4" width="1" height="2" fill="#c0ff8c" />
+  <rect x="5" y="4" width="1" height="1" fill="#c0ff8c" />
+  <rect x="10" y="4" width="1" height="2" fill="#c0ff8c" />
+  <rect x="9" y="4" width="1" height="1" fill="#c0ff8c" />
+  <rect x="6" y="6" width="3" height="1" fill="#c0ff8c" />
+  <!-- Red power LED on monitor bezel -->
+  <rect x="11" y="8" width="1" height="1" fill="#ff5e42" />
+  <!-- Stand neck -->
+  <rect x="5" y="10" width="5" height="1" fill="#25292e" />
+  <!-- Cute 8-bit FC-100 / PHC-25 keyboard base -->
+  <rect x="1" y="11" width="13" height="4" fill="#181b1f" />
+  <rect x="2" y="12" width="11" height="2" fill="#3b4149" />
+  <!-- Orange retro function keys + pale main keys -->
+  <rect x="3" y="12" width="2" height="1" fill="#e86f30" />
+  <rect x="6" y="12" width="6" height="1" fill="#cfd6de" />
+  <rect x="3" y="13" width="9" height="1" fill="#8f98a2" />
+  <!-- Sparkling Gold Star (금성) at top-right -->
+  <rect x="13" y="0" width="1" height="5" fill="#ffd24c" />
+  <rect x="11" y="2" width="5" height="1" fill="#ffd24c" />
+  <rect x="12" y="1" width="3" height="3" fill="#ffae2b" />
+  <rect x="13" y="2" width="1" height="1" fill="#fff7cc" />
+</svg>
