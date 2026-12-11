@@ -5,12 +5,14 @@ import { localeStore, MACHINE_PROFILES, type Locale } from './i18n/locale.ts';
 import { RetroTerminal } from './terminal/RetroTerminal.ts';
 import { mountControlDeck } from './ui/ControlDeck.ts';
 import { createHelpModal } from './ui/HelpModal.ts';
+import { mountSiteLogo } from './ui/SiteLogo.ts';
 
 const app = document.querySelector<HTMLDivElement>('#app');
 
 if (app) {
   app.innerHTML = `
     <div class="page-shell">
+      <div id="logo-mount"></div>
       <div class="workspace">
         <main class="monitor" id="monitor">
           <header class="hardware-badge">
@@ -57,6 +59,7 @@ if (app) {
     </div>
   `;
 
+  const logoMount = document.querySelector<HTMLDivElement>('#logo-mount');
   const bezel = document.querySelector<HTMLDivElement>('#crt-bezel');
   const canvas = document.querySelector<HTMLCanvasElement>('#retro-canvas');
   const input = document.querySelector<HTMLInputElement>('#terminal-input');
@@ -72,6 +75,16 @@ if (app) {
     const audio = new RetroAudio();
     const terminal = new RetroTerminal(screen, audio, bezel, canvas, input);
     const deck = mountControlDeck(deckMount, terminal);
+    const siteLogo = logoMount
+      ? mountSiteLogo(logoMount, localeStore.get(), {
+          onBoop: () => {
+            if (!terminal.interpreter.isRunning()) {
+              void audio.play(['T190O5L32CEG>C8']);
+            }
+            terminal.focus();
+          },
+        })
+      : null;
 
     const helpModal = createHelpModal(app, {
       onClose: () => {
@@ -106,6 +119,7 @@ if (app) {
 
       deck.setLocale(locale);
       helpModal.setLocale(locale);
+      siteLogo?.setLocale(locale);
 
       if (reboot) {
         terminal.reset();
