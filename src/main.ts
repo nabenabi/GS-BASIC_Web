@@ -68,8 +68,13 @@ if (app) {
     const terminal = new RetroTerminal(screen, audio, bezel, canvas, input);
     const deck = mountControlDeck(deckMount, terminal);
 
-    const helpModal = createHelpModal(app, () => {
-      terminal.focus();
+    const helpModal = createHelpModal(app, {
+      onClose: () => {
+        terminal.focus();
+      },
+      onLoadLesson: (lines, autoRun) => {
+        void terminal.loadProgram(lines, autoRun);
+      },
     });
 
     const applyLocale = (locale: Locale, reboot: boolean): void => {
