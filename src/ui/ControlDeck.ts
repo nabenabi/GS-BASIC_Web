@@ -1,11 +1,12 @@
 /**
- * GoldStar FC-100 homage control deck:
+ * GoldStar FC-100 / SANYO PHC-25 homage control deck:
  * - Immediate system control keys (RUN, LIST, CLS, NEW, CONT, STOP, RESET)
  * - One-key BASIC keyword shortcut bar (inserts keyword at current prompt cursor)
- * - Curated GS-BASIC example program launcher
+ * - Localized BASIC example program launcher
  */
 
-import { BASIC_EXAMPLES } from '../basic/examples.ts';
+import { getExamples } from '../basic/examples.ts';
+import { localeStore, MACHINE_PROFILES, type Locale } from '../i18n/locale.ts';
 import type { RetroTerminal } from '../terminal/RetroTerminal.ts';
 
 interface SystemKey {
@@ -72,13 +73,17 @@ function createKeyButton(
   return btn;
 }
 
+export interface ControlDeckHandle {
+  setLocale(locale: Locale): void;
+}
+
 export function mountControlDeck(
   container: HTMLElement,
   terminal: RetroTerminal,
-): void {
+): ControlDeckHandle {
   const deck = document.createElement('section');
   deck.className = 'control-deck';
-  deck.setAttribute('aria-label', 'FC-100 Control Deck');
+  deck.setAttribute('aria-label', 'Control Deck');
 
   // Row 1: System keys
   const sysRow = document.createElement('div');
@@ -108,21 +113,17 @@ export function mountControlDeck(
   const kwKeys = document.createElement('div');
   kwKeys.className = 'key-group';
 
+  const kwButtons: { btn: HTMLButtonElement; label: string }[] = [];
   for (const kw of KEYWORD_SHORTCUTS) {
-    kwKeys.appendChild(
-      createKeyButton(
-        kw.label,
-        'keycap keycap--kw',
-        () => {
-          terminal.insertText(kw.snippet);
-        },
-        `${kw.label} 입력`,
-      ),
-    );
+    const btn = createKeyButton(kw.label, 'keycap keycap--kw', () => {
+      terminal.insertText(kw.snippet);
+    });
+    kwButtons.push({ btn, label: kw.label });
+    kwKeys.appendChild(btn);
   }
   kwRow.append(kwLabel, kwKeys);
 
-  // Row 3: Example program presets
+  // Row 3: Localized example program presets
   const exRow = document.createElement('div');
   exRow.className = 'deck-row';
   const exLabel = document.createElement('span');
@@ -130,21 +131,35 @@ export function mountControlDeck(
   exLabel.textContent = 'EXAMPLES';
   const exKeys = document.createElement('div');
   exKeys.className = 'key-group';
-
-  for (const ex of BASIC_EXAMPLES) {
-    exKeys.appendChild(
-      createKeyButton(
-        ex.label,
-        'keycap keycap--example',
-        () => {
-          void terminal.loadProgram(ex.lines, true);
-        },
-        ex.description,
-      ),
-    );
-  }
   exRow.append(exLabel, exKeys);
+
+  const renderLocale = (locale: Locale): void => {
+    const profile = MACHINE_PROFILES[locale];
+    for (const entry of kwButtons) {
+      entry.btn.title = `${entry.label}${profile.insertTitleSuffix}`;
+    }
+
+    exKeys.innerHTML = '';
+    for (const ex of getExamples(locale)) {
+      exKeys.appendChild(
+        createKeyButton(
+          ex.label,
+          'keycap keycap--example',
+          () => {
+            void terminal.loadProgram(ex.lines, true);
+          },
+          ex.description,
+        ),
+      );
+    }
+  };
+
+  renderLocale(localeStore.get());
 
   deck.append(sysRow, kwRow, exRow);
   container.appendChild(deck);
+
+  return {
+    setLocale: renderLocale,
+  };
 }
