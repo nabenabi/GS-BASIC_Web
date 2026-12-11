@@ -10,45 +10,50 @@ const app = document.querySelector<HTMLDivElement>('#app');
 
 if (app) {
   app.innerHTML = `
-    <div class="workspace">
-      <main class="monitor" id="monitor">
-        <header class="hardware-badge">
-          <span class="badge-brand" id="badge-brand">GoldStar</span>
-          <span class="badge-model" id="badge-model">FAMICOM FC-100</span>
-          <span class="badge-rom" id="badge-rom">GS-BASIC V1.0</span>
-        </header>
-        <div class="crt-bezel" id="crt-bezel">
-          <canvas id="retro-canvas" class="crt-canvas" aria-label="BASIC Display"></canvas>
-          <div class="crt-scanlines" aria-hidden="true"></div>
-          <input
-            id="terminal-input"
-            class="terminal-input"
-            type="text"
-            autocomplete="off"
-            autocorrect="off"
-            autocapitalize="off"
-            spellcheck="false"
-            aria-label="BASIC Command Input"
-          />
-        </div>
-        <div id="deck-mount"></div>
-      </main>
-      <aside class="side-actions" aria-label="Quick Actions">
-        <button
-          id="help-button"
-          class="side-btn side-btn--help"
-          type="button"
-          title="GS-BASIC 명령어 사용 방법"
-          aria-label="명령어 사용 방법 열기"
-        >?</button>
-        <button
-          id="locale-button"
-          class="side-btn side-btn--locale"
-          type="button"
-          title="SANYO PHC-25 (日本語) 모드로 전환"
-          aria-label="언어 및 기종 전환 (KR / JP)"
-        >KR</button>
-      </aside>
+    <div class="page-shell">
+      <div class="workspace">
+        <main class="monitor" id="monitor">
+          <header class="hardware-badge">
+            <span class="badge-brand" id="badge-brand">GoldStar</span>
+            <span class="badge-model" id="badge-model">FAMICOM FC-100</span>
+            <span class="badge-rom" id="badge-rom">GS-BASIC V1.0</span>
+          </header>
+          <div class="crt-bezel" id="crt-bezel">
+            <canvas id="retro-canvas" class="crt-canvas" aria-label="BASIC Display"></canvas>
+            <div class="crt-scanlines" aria-hidden="true"></div>
+            <input
+              id="terminal-input"
+              class="terminal-input"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              aria-label="BASIC Command Input"
+            />
+          </div>
+          <div id="deck-mount"></div>
+        </main>
+        <aside class="side-actions" aria-label="Quick Actions">
+          <button
+            id="help-button"
+            class="side-btn side-btn--help"
+            type="button"
+            title="GS-BASIC 명령어 사용 방법"
+            aria-label="명령어 사용 방법 열기"
+          >?</button>
+          <button
+            id="locale-button"
+            class="side-btn side-btn--locale"
+            type="button"
+            title="SANYO PHC-25 (日本語) 모드로 전환"
+            aria-label="언어 및 기종 전환 (KR / JP)"
+          >KR</button>
+        </aside>
+      </div>
+      <footer class="site-footer">
+        Dev by <a class="footer-link" href="https://nabenabi.com" target="_blank" rel="noopener noreferrer">Nabenabi</a>
+      </footer>
     </div>
   `;
 
