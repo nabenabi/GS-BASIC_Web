@@ -1,0 +1,15 @@
+{
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/phc-25", "destination": "/index.html" },
+    { "source": "/phc25", "destination": "/index.html" },
+    { "source": "/sanyo", "destination": "/index.html" },
+    { "source": "/ja", "destination": "/index.html" },
+    { "source": "/jp", "destination": "/index.html" },
+    { "source": "/fc-100", "destination": "/index.html" },
+    { "source": "/fc100", "destination": "/index.html" },
+    { "source": "/goldstar", "destination": "/index.html" },
+    { "source": "/ko", "destination": "/index.html" },
+    { "source": "/kr", "destination": "/index.html" }
+  ]
+}
