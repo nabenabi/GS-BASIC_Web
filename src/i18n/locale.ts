@@ -4,10 +4,14 @@
  * - ja: SANYO PHC-25 (PHC-25 SANYO BASIC V1.3)
  */
 
+import { resolveLocaleFromPath } from '../router/machineRouter.ts';
+
 export type Locale = 'ko' | 'ja';
 
 export interface MachineProfile {
   readonly locale: Locale;
+  readonly routePath: string;
+  readonly canonicalUrl: string;
   readonly brand: string;
   readonly brandAccent: string;
   readonly model: string;
@@ -24,6 +28,8 @@ export interface MachineProfile {
 export const MACHINE_PROFILES: Record<Locale, MachineProfile> = {
   ko: {
     locale: 'ko',
+    routePath: '/',
+    canonicalUrl: 'https://gs-basic.nabenabi.com/',
     brand: 'GoldStar',
     brandAccent: '#e45735',
     model: 'FAMICOM FC-100',
@@ -42,6 +48,8 @@ export const MACHINE_PROFILES: Record<Locale, MachineProfile> = {
   },
   ja: {
     locale: 'ja',
+    routePath: '/phc-25',
+    canonicalUrl: 'https://gs-basic.nabenabi.com/phc-25',
     brand: 'SANYO',
     brandAccent: '#e63b2e',
     model: 'PHC-25',
@@ -70,13 +78,7 @@ class LocaleStore {
 
   private loadInitial(): Locale {
     if (typeof window === 'undefined') return 'ko';
-    try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === 'ja' || saved === 'ko') return saved;
-    } catch {
-      // Ignore storage errors
-    }
-    return 'ko';
+    return resolveLocaleFromPath(window.location.pathname) ?? 'ko';
   }
 
   get(): Locale {
