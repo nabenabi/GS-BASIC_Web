@@ -50,9 +50,72 @@
       content="1983년 금성 패미콤 FC-100(GS-BASIC V1.0) & 산요 PHC-25 웹 인터프리터. 한글·일본어 도트 폰트, 픽셀 그래픽, 3화음 PSG 사운드 지원."
     />
     <meta name="twitter:image" content="https://gs-basic.nabenabi.com/og-image.png" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "GS-BASIC Web",
+        "alternateName": [
+          "금성 패미콤 FC-100",
+          "GoldStar FC-100",
+          "GS-BASIC V1.0",
+          "SANYO PHC-25",
+          "산요 PHC-25",
+          "SANYO BASIC V1.3"
+        ],
+        "url": "https://gs-basic.nabenabi.com/",
+        "image": "https://gs-basic.nabenabi.com/og-image.png",
+        "description": "1983년 금성 패미콤 FC-100(GS-BASIC V1.0)과 1982년 산요 PHC-25(SANYO BASIC V1.3) 환경을 브라우저에서 그대로 실행할 수 있는 오픈소스 8비트 BASIC 웹 인터프리터.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any (Web Browser)",
+        "inLanguage": ["ko", "ja"],
+        "isAccessibleForFree": true,
+        "license": "https://opensource.org/licenses/MIT",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "KRW"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Nabenabi",
+          "url": "https://nabenabi.com"
+        },
+        "featureList": [
+          "GS-BASIC V1.0 (GoldStar FC-100) 및 SANYO BASIC V1.3 (PHC-25) 웹 인터프리터",
+          "내장 8x16 영문·반각 가타카나 및 16x16 조합형 한글·히라가나·가타카나 도트 폰트",
+          "320x240 HTML5 Canvas 픽셀 디스플레이 및 PSET, LINE, COLOR, SCREEN 그래픽",
+          "Web Audio API 기반 AY-3-8910 호환 3화음 PSG MML(PLAY) 및 레지스터 사운드(SOUND)",
+          "FC-100 하단 반전 펑션키 바(KEY), 가상 카세트(CSAVE/CLOAD), 7장 인터랙티브 BASIC 교과서"
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <main>
+        <h1>GS-BASIC Web — 금성 패미콤 FC-100 / SANYO PHC-25</h1>
+        <p>
+          1983년 금성사(현 LG전자)의 8비트 컴퓨터 금성 패미콤 FC-100에 탑재된
+          GS-BASIC V1.0과 일본 산요(SANYO) PHC-25의 SANYO BASIC V1.3 환경을
+          웹 브라우저에서 재현한 오픈소스 레트로 BASIC 인터프리터입니다.
+        </p>
+        <p>
+          1982年サンヨー PHC-25（SANYO BASIC V1.3）および1983年ゴールドスター
+          FC-100（GS-BASIC V1.0）をブラウザ上で再現したレトロ 8ビット BASIC
+          インタプリタです。ひらがな・カタカナ・ハングルのドットフォント、
+          ピクセルグラフィック、AY-3-8910 3和音 PSG サウンドに対応しています。
+        </p>
+        <nav>
+          <a href="/">GoldStar FC-100 (GS-BASIC V1.0 / 한국어)</a> |
+          <a href="/phc-25">SANYO PHC-25 (SANYO BASIC V1.3 / 日本語)</a>
+        </nav>
+        <p>이 앱을 실행하려면 브라우저에서 JavaScript를 활성화해 주세요.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
