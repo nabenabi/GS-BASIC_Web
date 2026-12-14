@@ -2,6 +2,11 @@ import './style.css';
 import { RetroAudio } from './audio/RetroAudio.ts';
 import { RetroScreen } from './display/RetroScreen.ts';
 import { localeStore, MACHINE_PROFILES, type Locale } from './i18n/locale.ts';
+import {
+  navigateToLocale,
+  normalizeInitialUrl,
+  subscribePopState,
+} from './router/machineRouter.ts';
 import { RetroTerminal } from './terminal/RetroTerminal.ts';
 import { mountControlDeck } from './ui/ControlDeck.ts';
 import { createHelpModal } from './ui/HelpModal.ts';
@@ -12,7 +17,21 @@ const app = document.querySelector<HTMLDivElement>('#app');
 if (app) {
   app.innerHTML = `
     <div class="page-shell">
-      <div id="logo-mount"></div>
+      <div class="top-bar">
+        <div id="logo-mount"></div>
+        <nav class="machine-nav" aria-label="Machine Edition">
+          <a class="machine-tab" href="/" data-route-locale="ko">
+            <span class="machine-tab-dot machine-tab-dot--ko" aria-hidden="true"></span>
+            <span class="machine-tab-name">GoldStar FC-100</span>
+            <span class="machine-tab-tag">KR</span>
+          </a>
+          <a class="machine-tab" href="/phc-25" data-route-locale="ja">
+            <span class="machine-tab-dot machine-tab-dot--ja" aria-hidden="true"></span>
+            <span class="machine-tab-name">SANYO PHC-25</span>
+            <span class="machine-tab-tag">JP</span>
+          </a>
+        </nav>
+      </div>
       <div class="workspace">
         <main class="monitor" id="monitor">
           <header class="hardware-badge">
@@ -69,14 +88,19 @@ if (app) {
   const brandEl = document.querySelector<HTMLSpanElement>('#badge-brand');
   const modelEl = document.querySelector<HTMLSpanElement>('#badge-model');
   const romEl = document.querySelector<HTMLSpanElement>('#badge-rom');
+  const routeTabs = document.querySelectorAll<HTMLAnchorElement>('.machine-tab');
+  const canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
 
   if (bezel && canvas && input && deckMount) {
+    const initialLocale = localeStore.get();
+    normalizeInitialUrl(initialLocale);
+
     const screen = new RetroScreen(canvas);
     const audio = new RetroAudio();
     const terminal = new RetroTerminal(screen, audio, bezel, canvas, input);
     const deck = mountControlDeck(deckMount, terminal);
     const siteLogo = logoMount
-      ? mountSiteLogo(logoMount, localeStore.get(), {
+      ? mountSiteLogo(logoMount, initialLocale, {
           onBoop: () => {
             if (!terminal.interpreter.isRunning()) {
               void audio.play(['T190O5L32CEG>C8']);
@@ -99,6 +123,9 @@ if (app) {
       const profile = MACHINE_PROFILES[locale];
       document.documentElement.lang = locale;
       document.title = profile.pageTitle;
+      if (canonicalLink) {
+        canonicalLink.href = profile.canonicalUrl;
+      }
 
       if (brandEl) {
         brandEl.textContent = profile.brand;
@@ -117,6 +144,12 @@ if (app) {
         localeButton.dataset.locale = locale;
       }
 
+      routeTabs.forEach((tab) => {
+        const isActive = tab.dataset.routeLocale === locale;
+        tab.classList.toggle('machine-tab--active', isActive);
+        tab.setAttribute('aria-current', isActive ? 'page' : 'false');
+      });
+
       deck.setLocale(locale);
       helpModal.setLocale(locale);
       siteLogo?.setLocale(locale);
@@ -125,6 +158,32 @@ if (app) {
         terminal.reset();
       }
     };
+
+    const switchMachineRoute = (target: Locale): void => {
+      if (localeStore.get() === target) {
+        terminal.focus();
+        return;
+      }
+      navigateToLocale(target);
+      localeStore.set(target);
+    };
+
+    routeTabs.forEach((tab) => {
+      tab.addEventListener('mousedown', (e) => {
+        if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+          e.preventDefault();
+        }
+      });
+      tab.addEventListener('click', (e) => {
+        // Allow native new-tab behavior on modifier / middle clicks
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+          return;
+        }
+        e.preventDefault();
+        const target = tab.dataset.routeLocale === 'ja' ? 'ja' : 'ko';
+        switchMachineRoute(target);
+      });
+    });
 
     helpButton?.addEventListener('click', () => {
       helpModal.toggle();
@@ -135,14 +194,19 @@ if (app) {
     });
 
     localeButton?.addEventListener('click', () => {
-      localeStore.toggle();
+      const next: Locale = localeStore.get() === 'ko' ? 'ja' : 'ko';
+      switchMachineRoute(next);
+    });
+
+    subscribePopState((nextLocale) => {
+      localeStore.set(nextLocale);
     });
 
     localeStore.subscribe((nextLocale) => {
       applyLocale(nextLocale, true);
     });
 
-    applyLocale(localeStore.get(), false);
+    applyLocale(initialLocale, false);
     terminal.boot();
   }
 }
